@@ -10,7 +10,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   announce:
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'release' && !github.event.release.prerelease && vars.TELEGRAM_ENABLED == 'true')
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && !github.event.release.prerelease &&
+       (vars.TELEGRAM_ENABLED == 'true' ||
+        (github.repository == 'artemsolovyev55-boop/taiga-survival' && vars.TELEGRAM_ENABLED == '')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
