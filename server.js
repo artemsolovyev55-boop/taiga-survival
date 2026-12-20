@@ -3,7 +3,7 @@
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path')
 const {randomInt,randomBytes}=require('node:crypto')
 const {networkInterfaces}=require('node:os')
-const {blocked,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan}=require('./core')
+const {beginChapter,chapterAction,chapterTick,chapterShelter,blocked,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan}=require('./core')
 const port=Number(process.env.PORT||3000)
 const rooms=new Map()
 // Some Android systems allow listening on Wi-Fi but hide network interfaces.
@@ -64,6 +64,12 @@ function supplies(r,m,type){
 function action(r,m,type){
  const w=r.world,p=m.p
  if(p.hp<=0)return
+ if(w.chapter&&typeof type==='string'&&type.startsWith('story:')){
+  if(!chapterAction(w,p,type.slice(6)))return tell(m,'Подойди к текущей цели')
+  if(w.chapter.ending)r.state='won'
+  else for(const a of r.members.values())tell(a,'Задание обновлено')
+  return
+ }
  if(r.mode==='survival'&&type!=='chop'&&type!=='place')return supplies(r,m,type)
  if(w.houses.some(h=>inside(p,h)))return
  if(type==='chop'){
@@ -114,6 +120,7 @@ function step(r,dt,now){
   if(x)p.face=Math.sign(x)
   move(w,p,x*s,y*s)
   let home=w.houses.find(h=>inside(p,h))
+  const sheltered=chapterShelter(w,p)
   if(home){
    if(home.base&&p.food>0)p.hp=Math.min(100,p.hp+dt*6)
    for(let item of home.loot)if(dist(item,p)<11){
@@ -130,9 +137,9 @@ function step(r,dt,now){
     if(!item.k)for(let a of live)tell(a,'Батарея найдена · '+w.p.n+'/3')
     else tell(m,['','+8 патронов','Консервы','Аптечка','Металл +2','Чертёж карабина'][item.k])
    }
-  }else exposed.push(p)
-  p.food=Math.max(0,p.food-dt*.72)
-  if(!p.food)p.hp-=dt*2
+  }else if(!sheltered)exposed.push(p)
+  if(!sheltered)p.food=Math.max(0,p.food-dt*.72)
+  if(!p.food&&!sheltered)p.hp-=dt*2
   p.cd-=dt
   if(!home&&fire&&p.cd<=0){
    let range=p.rifle?145:102
@@ -162,12 +169,13 @@ function step(r,dt,now){
  for(let m of live)if(m.p.hp<=0&&!(m.respawn>w.time)){
   m.p.hp=0;m.respawn=w.time+8
  }
+ if(w.chapter)chapterTick(w,live.map(m=>m.p),dt)
  if(live.every(m=>m.p.hp<=0))r.state='lost'
  else if(!endless&&w.p.n===3&&live.some(m=>m.p.hp>0&&dist(m.p,w.tower)<17))r.state='won'
 }
 function snapshot(r,m,rev){
  const w=r.world,players=recent(r)
- const data={mode:r.mode,day:r.day,code:r.code,state:r.state,id:m.p.id,leader:players[0]?.p.id,
+ const data={chapter:w.chapter,mode:r.mode,day:r.day,code:r.code,state:r.state,id:m.p.id,leader:players[0]?.p.id,
   players:players.map(a=>({...a.p,wait:Math.max(0,Math.ceil(a.respawn-w.time))})),
   event:m.event,message:m.message}
  Object.assign(data,{seed:w.seed,time:w.time,z:w.z.map(o=>[Math.round(o.x*10)/10,Math.round(o.y*10)/10]),wood:w.p.wood,n:w.p.n,rev:r.rev})
@@ -188,8 +196,9 @@ function handle(d){
   let code
   do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
   r={code,world:generateWorld(randomInt(2**32)),members:new Map(),state:'play',rev:0}
-  r.mode=d.mode==='survival'?'survival':'mission'
+  r.mode=d.mode==='story'?'story':d.mode==='survival'?'survival':'mission'
   if(r.mode==='survival')survival(r)
+  if(r.mode==='story')beginChapter(r.world)
   rooms.set(code,r)
  }
  if(!r)return {error:'Комната не найдена. Проверь код и адрес сервера.'}
@@ -239,7 +248,7 @@ function serve(req,res){
  const url=req.url.split('?')[0]
  if(req.method==='GET'||req.method==='HEAD'){
   if(url==='/healthz')return send(200,'{"ok":true}')
-  const file=({'/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js'})[url]
+  const file=({'/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js'})[url]
   if(typeof file!=='string')return send(404,'{}')
   fs.readFile(path.join(__dirname,file),(err,data)=>{
    if(err)return send(404,'{}')

@@ -35,6 +35,8 @@ aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
 #buttons{top:12px;right:var(--edge);display:flex;gap:8px}
 #buttons button{padding:0 10px}
 #quest{top:54px;left:var(--edge);color:#ffd070}
+#logbook{background:transparent;min-height:36px;margin:-8px -12px;padding:0 12px;border:0;letter-spacing:0;font:inherit}
+#logbook svg{width:16px;height:16px}
 #pad{bottom:var(--bottom);left:calc(var(--edge) + 10px);width:clamp(90px,29vh,140px);aspect-ratio:1;border:2px solid #fefae47d;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#17282a88 44%,#152126a8 45%,#13242760 49%)}
 #nub{width:44%;aspect-ratio:1;border-radius:50%;background:#faf0d7b8;border:3px solid #fff8df98;pointer-events:none}
 #tools{bottom:var(--bottom);right:calc(var(--edge) + 10px);display:flex;align-items:flex-end;gap:14px}
@@ -94,9 +96,24 @@ aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
 #status{overflow-wrap:anywhere}
 @media(max-width:480px){#nickname .row,#lobby .row{flex-direction:column;align-items:stretch}#nickname .row>*{flex:auto!important}#panel h2{font-size:17px}}
 @media(max-height:235px){#nickHint{display:none}#nickname{padding:4px 0}#nickname label{display:none}}
+#sideActions{display:flex;gap:10px;margin-top:12px}
+#sideActions button{margin:0;min-height:42px}
+#story{color:#ffd27c;border-color:#ffc2639c}
+#talk{background:#ffbf55;color:#152129;position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);box-shadow:0 3px #8f4a27}
+#sceneBox{position:fixed;inset:0;display:grid;align-items:end;justify-items:center;padding:var(--bottom) var(--edge);background:linear-gradient(transparent,#05131bbb)}
+#script{background:#0d2025fa;border:2px solid #446360;border-top:3px solid #ffbc55;max-height:85vh;width:min(670px,96%);padding:clamp(10px,2.4vh,20px);overflow:auto;touch-action:pan-y}
+#script *{touch-action:pan-y}
+#speaker{position:static;width:clamp(56px,15vh,90px);height:auto;float:left;margin-right:14px}
+#speakerName{font-size:clamp(18px,2.8vw,23px);color:var(--gold)}
+#speakerRole,#count{color:#a1c8b9;font-size:13px}
+#count{float:right}
+#speech{font:500 clamp(15px,2.2vw,19px)/1.35 system-ui;margin:6px 0 12px}
+#choices{clear:both;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#choices button{padding:0 10px;letter-spacing:0;font-size:clamp(12px,1.9vw,16px)}
+@media(max-height:360px){#actions button,#sideActions button{font-size:12px;padding:0 9px;min-height:38px}#script{max-height:91vh}#choices button{min-height:38px}#modes button{padding:0 6px}}
 </style>
 <canvas id="scene"></canvas>
-<nav hidden><button id="channel" aria-label="Комната и приглашение" hidden></button>
+<nav hidden><button id="talk" hidden>Говорить</button><button id="channel" aria-label="Комната и приглашение" hidden></button>
  <div id="hud"></div><div id="quest"></div>
  <div id="buttons"><button id="bag" hidden>РЮКЗАК</button><button id="build"></button><button id="pause" aria-label="Пауза"></button></div>
  <div id="pad"><div id="nub"></div></div>
@@ -109,14 +126,14 @@ aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
  <h1 hidden></h1>
  <p id="caption"></p>
  <div id="actions"><button id="go" class="primary"></button><button id="new" hidden>НОВЫЙ МИР</button></div>
- <button id="network">ИГРА ПО СЕТИ</button>
+ <div id="sideActions"><button id="story">СЮЖЕТ · ГЛАВА 1</button><button id="network">ИГРА ПО СЕТИ</button></div>
 </main>
 <div id="radio" hidden>
  <section id="panel" role="dialog" aria-label="Игра по сети">
   <div class="top"><h2 id="radioTitle">Игра по сети</h2><button id="back">НАЗАД</button></div>
   <div id="connect">
    <p>Выбери мир для 1–4 игроков или введи код друга.</p>
-   <div id="modes"><button class="chosen" id="survival">ВЫЖИВАНИЕ</button><button id="mission">РАДИОМАЧТА</button></div>
+   <div id="modes"><button id="campaign">СЮЖЕТ</button><button class="chosen" id="survival">ВЫЖИВАНИЕ</button><button id="mission">РАДИОМАЧТА</button></div>
    <p id="modeHint">Без финала. Строй базы, ищи еду и создавай оружие.</p>
    <div class="row"><button id="host" class="primary">СОЗДАТЬ КОМНАТУ</button></div>
    <div class="row"><input id="code" maxlength="6" placeholder="Код комнаты" inputmode="numeric" autocomplete="off" aria-label="Код комнаты"><button id="join">ВОЙТИ</button></div>
@@ -141,6 +158,13 @@ aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
   <div id="materials"></div>
   <div id="inventory"></div>
   <div id="packMsg"></div>
+ </section>
+</div>
+<div id="sceneBox" hidden>
+ <section id="script" role="dialog" aria-modal="true" aria-labelledby="speakerName">
+  <canvas id="speaker" width="32" height="32"></canvas><span id="count"></span>
+  <div id="speakerRole"></div><div id="speakerName"></div>
+  <p id="speech" aria-live="polite"></p><div id="choices"></div>
  </section>
 </div>
 <aside hidden>
@@ -277,7 +301,7 @@ let fireTap=false,dx=0,dy=0,joy=null,shot=null,keys={},notice=0,flash=0,target=n
 const saveKey='taiga-world-v3'
 function save(){
  if(!world||net)return
- try{localStorage.setItem(saveKey,JSON.stringify(world));saveOK=true}catch{saveOK=false}
+ try{localStorage.setItem(world.chapter?chapterKey:saveKey,JSON.stringify(world));saveOK=true}catch{saveOK=false}
 }
 function paintGround(){
  let ctx=terrain.getContext('2d'),r=random(world.seed)
@@ -351,6 +375,7 @@ function place(){
  say('База готова! Зелёный домик укажет путь назад.',4);save()
 }
 function tick(dt){
+ if(reading!==null)return
  world.time+=dt;notice-=dt;flash-=dt;hurt-=dt;p.cd-=dt
  let x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  let y=dy+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp))
@@ -371,11 +396,12 @@ function tick(dt){
    save()
   }
  }
- p.food=Math.max(0,p.food-dt*.72)
- if(!p.food)p.hp-=dt*2
+ const sheltered=chapterShelter(world,p)
+ if(!sheltered)p.food=Math.max(0,p.food-dt*.72)
+ if(!p.food&&!sheltered)p.hp-=dt*2
  for(let z of world.z){
   z.cd-=dt
-  if(home)continue
+  if(home||sheltered)continue
   let d=dist(z,p)
   if(d<97&&d>8)move(world,z,(p.x-z.x)/d*dt*21,(p.y-z.y)/d*dt*21,true)
   if(d<10&&z.cd<=0){p.hp-=10;z.cd=1;hurt=.22}
@@ -390,6 +416,7 @@ function tick(dt){
   }
  }
  fireTap=false
+ if(world.chapter)chapterTick(world,[p],dt)
  if(p.hp<=0)finish('Связь потеряна')
  else if(p.n===3&&dist(p,world.tower)<17)finish('Сигнал принят!')
 }
@@ -501,6 +528,7 @@ function draw(t){
  for(let tree of world.trees)if(!tree.removed&&visible(tree))drawTree(tree)
  for(let h of world.houses)if(visible(h))house(h,h===home)
  mast(world.tower.x,world.tower.y,65,t)
+ if(world.chapter)drawChapter(home,t)
  let plan
  if(planning){
   plan=blueprint()
@@ -519,6 +547,7 @@ function draw(t){
  if(hurt>0){g.strokeStyle='#ff473099';g.lineWidth=8;g.strokeRect(0,0,c.width,c.height)}
  let dest=nearest(world.houses.filter(h=>h.loot.some(i=>i.k===0)))||world.tower
  let point=home?home.loot.find(i=>!i.k)||{x:home.x,y:home.y+39}:dest.loot?{x:dest.x,y:dest.y+33}:dest
+ if(world.chapter)point=storyGoal(world,p)
  if(!endless()&&!planning&&dist(p,point)>12){
   g.save();g.translate(a,b-6);g.rotate(Math.atan2(point.y-p.y,point.x-p.x))
   g.fillStyle='#ffcf49';g.strokeStyle='#543c21';g.lineWidth=1;g.beginPath();g.moveTo(29,0);g.lineTo(20,-5);g.lineTo(22,0);g.lineTo(20,5);g.closePath();g.fill();g.stroke();g.restore()
@@ -541,7 +570,7 @@ function html(sel,value){let el=$(sel);if(el.dataset.value!==value){el.innerHTML
 function updateHUD(home,tree,plan,point){
  ;[p.hp,p.food,p.ammo,p.wood].forEach((v,i)=>{let n=String(Math.ceil(v));if(counters[i].textContent!==n)counters[i].textContent=n})
  let aim=home?(point.k===0?'Батарея':'Выход'):p.n===3?'Мачта':'Дом'
- html('#quest',endless()?'День '+net.data.day+' · '+(p.rifle?'Карабин':'Пистолет'):icon('battery')+p.n+'/3 · '+aim+' '+Math.ceil(dist(p,point)/5)+' м')
+ if(!world.chapter)html('#quest',endless()?'День '+net.data.day+' · '+(p.rifle?'Карабин':'Пистолет'):icon('battery')+p.n+'/3 · '+aim+' '+Math.ceil(dist(p,point)/5)+' м')
  html('#build',planning?'ОТМЕНА':icon('house')+'БАЗА')
  html('#fire',icon('aim')+(p.ammo?'ОГОНЬ':'НОЖ'))
  $('#fire').hidden=planning||!!home
@@ -554,6 +583,8 @@ function updateHUD(home,tree,plan,point){
  world.houses.some(h=>Math.hypot(p.x-h.x,p.y-h.y-32)<25)?'Иди вверх через дверь':
  tree?'Рубка · +2 древесины':world.time<8?'Слева движение · Справа огонь':''
  $('#help').hidden=!hint;html('#help',hint)
+ if(world.chapter)updateChapterHUD(home,point)
+ else $('#talk').hidden=true
 }
 function release(){
  fireTap=false;joy=shot=null;keys={};dx=dy=0;$('#nub').style.transform=''
@@ -577,9 +608,12 @@ function menu(title='',text='',label='НАЧАТЬ ВЫЛАЗКУ'){
  active=false;planning=false;release();resize()
  $('nav').hidden=true;$('main').hidden=false
  $('#logo').hidden=!!title;$('h1').hidden=!title;$('h1').textContent=title
- $('#caption').textContent=text||'Найди в домах три батареи и запусти радиомачту. Руби деревья, чтобы построить базу.'
+ $('#caption').textContent=text||'В вылазке собери три батареи для мачты. В сюжете узнай, кто зовёт весь посёлок на вокзал.'
  $('#go').innerHTML=icon('play')+label
- $('#new').hidden=!world
+ $('#new').hidden=!world||!!world.chapter
+ $('#network').hidden=!!world?.chapter
+ $('#story').textContent=world?.chapter?'В МЕНЮ':'СЮЖЕТ · ГЛАВА 1'
+ try{if(!world?.chapter&&localStorage.getItem('taiga-chapter-1'))$('#story').textContent='ПРОДОЛЖИТЬ СЮЖЕТ'}catch{}
  $('#tag').textContent=world?'ТАЙГА / СЕКТОР '+String(world.seed%100).padStart(2,'0'):'ТАЙГА / СЕКТОР 07'
 }
 function start(){
@@ -591,11 +625,23 @@ function start(){
 }
 function pause(){
  if(!active)return
+ if(reading==='end')return
+ closeScene()
  if(net)return showRoom()
+ if(world.chapter){
+  save()
+  return menu('Глава 1 · Пауза','Цель — '+chapterSite(world).name+(saveOK?' · Прогресс сохранён':' · Нет сохранения'),'ПРОДОЛЖИТЬ')
+ }
  save()
  menu('Пауза','Батареи '+p.n+'/3 · Древесина '+p.wood+' / 6 для базы.\n'+(saveOK?'Мир сохранён в этом браузере.':'Сохранение недоступно.'),'ПРОДОЛЖИТЬ')
 }
 function finish(title){
+ if(world.chapter){
+  try{localStorage.removeItem(chapterKey)}catch{}
+  backToSolo()
+  $('#caption').textContent='Связь потеряна. Нажми «Сюжет», чтобы начать главу заново.'
+  return
+ }
  let result='Батареи '+p.n+'/3 · Баз '+world.houses.filter(h=>h.base).length+' · Время '+Math.floor(world.time)+' с'
  world=null;notice=flash=hurt=0
  try{localStorage.removeItem(saveKey)}catch{}
@@ -629,11 +675,16 @@ window.onpointerup=window.onpointercancel=e=>{
 }
 window.onkeydown=e=>{
  if(!active||portrait)return
+ if(reading!==null){
+  if(e.code==='Escape'&&reading!=='end')closeScene()
+  return
+ }
  if(!$('#bagPanel').hidden){if(e.code==='Escape')closeBag();return}
  keys[e.code]=1
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
- if(e.code==='KeyE')planning?place():chop()
+ if(e.code==='KeyE')planning?place():!$('#talk').hidden?interact():chop()
+ if(e.code==='KeyJ')journal()
  if(e.code==='KeyB')build()
  if(e.code==='Escape')planning?build():pause()
 }
@@ -663,5 +714,6 @@ function frame(t){
 }
 requestAnimationFrame(frame)
 </script>
+<script src="chapter.js"></script>
 <script src="coop.js"></script>
 </html>

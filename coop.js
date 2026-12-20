@@ -36,7 +36,7 @@ function askName(op){
  pendingOp=op
  $('#connect').hidden=true
  $('#nickname').hidden=false
- $('#radioTitle').textContent=op==='join'?'Комната '+code:choice==='survival'?'Выживание':'Радиомачта'
+ $('#radioTitle').textContent=op==='join'?'Комната '+code:choice==='survival'?'Выживание':choice==='story'?'Глухой эфир':'Радиомачта'
  $('#nick').value=''
  $('#play').disabled=true
  $('#play').textContent=op==='join'?'ВОЙТИ В МИР':'ИГРАТЬ'
@@ -91,6 +91,7 @@ async function enter(op,session){
  }finally{busy=false;$('#back').disabled=false;$('#nick').disabled=false;$('#play').disabled=!playerName($('#nick').value)}
 }
 function showRoom(){
+ closeScene()
  closeBag();active=false;planning=false;release();resize()
  $('nav').hidden=true;$('main').hidden=true
  $('#radio').hidden=false;$('#connect').hidden=true;$('#lobby').hidden=false
@@ -104,7 +105,7 @@ function lobby(data){
  $('#launch').hidden=end
  $('#invite').hidden=$('#copy').hidden=end
  $('#share').hidden=end||!navigator.share
- const mode=data.mode==='survival'?'Выживание · День '+data.day:'Радиомачта · Батареи '+data.n+'/3'
+ const mode=data.mode==='story'?'Глава 1 · Глухой эфир':data.mode==='survival'?'Выживание · День '+data.day:'Радиомачта · Батареи '+data.n+'/3'
  $('#roomHint').textContent=end?(data.state==='won'?'Сигнал принят!':'Команда погибла.')+' '+mode:
   mode+' · Отправь ссылку друзьям. Игра продолжится, пока открыто меню.'
  let team=data.players.map(o=>o.id+o.nick).join()+':'+data.leader
@@ -124,6 +125,7 @@ function resumeRoom(){
  $('#bag').hidden=!endless();active=true;release();resize()
 }
 function leave(error){
+ closeScene()
  let old=net
  if(!old)return
  closeBag();$('#bag').hidden=true;net=null;others=[];remember(null)
@@ -173,10 +175,12 @@ function applyState(data){
  const n=net,changed=n.state!==data.state
  n.data=data;n.state=data.state
  if(!active)lobby(data)
- if(data.state!=='play'){
+ const finale=data.state==='won'&&!!data.chapter?.ending
+ if(data.state!=='play'&&!finale){
   if(changed)showRoom()
   return
  }
+ if(finale&&!changed)return
  const me=data.players.find(o=>o.id===n.id)
  if(!n.playing){
   world=generateWorld(data.seed);paintGround()
@@ -190,6 +194,11 @@ function applyState(data){
   for(let i of data.removed)world.trees[i].removed=true
   n.rev=data.rev
  }
+ if(data.chapter){
+  if(reading!==null&&world.chapter?.stage!==data.chapter.stage)closeScene()
+  world.chapter=data.chapter
+  if(changed&&data.chapter.stage===0)showScene('intro')
+ }
  world.time=data.time
  world.z=data.z.map(([x,y])=>({x,y}))
  if(me.hp<p.hp)hurt=.17
@@ -198,10 +207,14 @@ function applyState(data){
  if(dist(xy,me)<16)Object.assign(p,xy)
  others=data.players.filter(o=>o!==me).map(o=>({...o,tint:colors[o.id]}))
  if(me.shot){target=me.shot;flash=.06}
- if(me.hp<=0)closeBag()
+ if(me.hp<=0){closeBag();closeScene()}
  if(me.hp<=0||room())planning=false
  if(n.event!==data.event){n.event=data.event;say(data.message)}
- if(changed)resumeRoom()
+ if(finale){
+  $('#radio').hidden=true
+  $('nav').hidden=true
+  active=true;resize();showScene('end')
+ }else if(changed)resumeRoom()
 }
 function networkFrame(dt){
  notice-=dt;hurt-=dt;flash-=dt
@@ -259,10 +272,10 @@ $('#copy').onclick=async()=>{
 }
 let choice='survival',tab='items'
 function endless(){return net?.data?.mode==='survival'}
-for(let mode of ['mission','survival'])$('#'+mode).onclick=()=>{
- choice=mode
+for(let mode of ['mission','survival','campaign'])$('#'+mode).onclick=()=>{
+ choice=mode==='campaign'?'story':mode
  for(let b of document.querySelectorAll('#modes button'))b.classList.toggle('chosen',b.id===mode)
- $('#modeHint').textContent=mode==='survival'?'Без финала. Строй базы, ищи еду и создавай оружие.':'Собери три батареи и запусти радиомачту.'
+ $('#modeHint').textContent=mode==='campaign'?'Глава 1 · Глухой эфир. Решения общие для всей команды.':mode==='survival'?'Без финала. Строй базы, ищи еду и создавай оружие.':'Собери три батареи и запусти радиомачту.'
 }
 $('#share').onclick=async()=>{
  try{await navigator.share({title:'Глухой эфир',url:$('#invite').value})}

@@ -74,8 +74,75 @@ function clearShot(world,p,z){
 }
 function makePlan(world,p){
  let h={x:Math.round(p.x),y:Math.round(p.y)-43,base:true,loot:[],roof:3}
- let blocked=h.x<52||h.x>size-52||h.y<50||world.houses.some(o=>Math.abs(o.x-h.x)<105&&Math.abs(o.y-h.y)<97)||dist(world.tower,h)<76||world.z.some(z=>inside(z,h,8))
+ let blocked=nearScriptedSite(world,h)||h.x<52||h.x>size-52||h.y<50||world.houses.some(o=>Math.abs(o.x-h.x)<105&&Math.abs(o.y-h.y)<97)||dist(world.tower,h)<76||world.z.some(z=>inside(z,h,8))
  return {h,blocked}
 }
 
-if(typeof module!=='undefined')module.exports={blocked,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan}
+
+
+// Chapter 1. The server and offline game use the same objectives and transitions.
+function beginChapter(w){
+ w.chapter={stage:0,backup:false,ending:'',seconds:0}
+ for(const h of w.houses)for(const item of h.loot)if(item.k===0)item.k=3
+ // Leave the road and tower clear for the opening conversation and last stand.
+ w.z=w.z.filter(o=>dist(o,w.tower)>95)
+}
+function chapterSite(w,stage=w.chapter.stage){
+ const insideAt=(index,name,action)=>({
+  x:w.houses[index].x,y:w.houses[index].y,index,name,action
+ })
+ switch(stage){
+  case 0:return {x:638,y:600,name:'Лида',action:'Говорить'}
+  case 1:return insideAt(4,'Тимур','Говорить')
+  case 2:return insideAt(1,'Диспетчерская','Слушать')
+  case 3:return {x:600,y:w.roads[0],name:'Семён',action:'Говорить'}
+  case 5:return insideAt(w.tower.x<600?0:2,'Запасной блок','Забрать')
+  default:return {...w.tower,name:'Радиомачта',action:stage===8?'Передать':'Запустить'}
+ }
+}
+function atSite(w,p,extra=0){
+ const o=chapterSite(w)
+ return p.hp>0&&dist(p,o)<=25+extra&&
+  (o.index===undefined||inside(p,w.houses[o.index],-3))
+}
+function chapterAction(w,p,cmd){
+ const c=w.chapter
+ if(!c||!atSite(w,p,4))return false
+ const step=c.stage
+ if(step===3){
+  if(cmd==='3:detour')c.stage=5
+  else if(cmd==='3:direct')c.stage=4
+  else return false
+ }else if(step===8){
+  if(cmd!=='8:town'&&cmd!=='8:bus'&&!(c.backup&&cmd==='8:both'))return false
+  c.ending=cmd.slice(2);c.stage=9
+ }else{
+  if(cmd!==step+':next'||![0,1,2,4,5,6].includes(step))return false
+  if(step===1){p.hp=100;p.food=100}
+  if(step===5)c.backup=true
+  if(step===4||step===6){
+   c.stage=7;c.seconds=15
+   p.ammo+=24
+   for(let i=0;i<9;i++){
+    let angle=i*Math.PI*2/9
+    let x=w.tower.x+Math.cos(angle)*86,y=w.tower.y+Math.sin(angle)*86
+    if(!blocked(w,{x,y},true))w.z.push({x,y,hp:2,cd:0})
+   }
+  }else c.stage++
+ }
+ return true
+}
+function chapterTick(w,players,dt){
+ const c=w.chapter
+ if(c?.stage!==7||!players.some(o=>o.hp>0&&dist(o,w.tower)<=55))return
+ c.seconds=Math.max(0,c.seconds-dt)
+ if(!c.seconds)c.stage=8
+}
+function chapterShelter(w,p){
+ return w.chapter&&w.chapter.stage!==7&&atSite(w,p,4)
+}
+function nearScriptedSite(w,h){
+ return w.chapter&&[0,3].some(i=>inside(chapterSite(w,i),h,24))
+}
+
+if(typeof module!=='undefined')module.exports={blocked,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan,beginChapter,chapterAction,chapterTick,chapterShelter,chapterSite}
