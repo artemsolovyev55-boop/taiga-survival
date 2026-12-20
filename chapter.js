@@ -185,12 +185,18 @@ function showScene(stage,page=0){
  }
  if(page<pages.length-1)add('Дальше →',()=>showScene(stage,page+1))
  else if(stage==='intro')add('Найти Лиду',closeScene)
- else if(stage==='end')add('В меню',()=>{
+ else if(stage==='end'){
+  add('На свалку → Глава 2',()=>{
+   if(net){
+    if(!net.queue.includes('nextZone'))queueAction('nextZone')
+   }else playYard(ch.ending)
+  })
+  add('В меню',()=>{
   closeScene()
   if(net)leave()
   else {try{localStorage.removeItem(chapterKey)}catch{};backToSolo()}
  })
- else if(stage===3){
+ }else if(stage===3){
   add('В мастерскую',()=>advance('detour'))
   add('Сразу к мачте',()=>advance('direct'))
  }else if(stage===8){
@@ -200,6 +206,7 @@ function showScene(stage,page=0){
  if(typeof stage==='number')add('Позже',closeScene)
 }
 function interact(){
+ if(world?.zone)return yardInteract()
  if(!active||!world.chapter||reading!==null||planning||!atSite(world,p)||world.chapter.stage>=9||world.chapter.stage===7)return
  showScene(world.chapter.stage)
 }
@@ -227,7 +234,7 @@ function backToSolo(){
  menu('',world?'Одиночная вылазка сохранена.':'',world?'ПРОДОЛЖИТЬ':'НАЧАТЬ ВЫЛАЗКУ')
 }
 function playChapter(){
- if(world?.chapter){save();backToSolo();return}
+ if(world?.chapter||world?.zone){save();backToSolo();return}
  previousSolo=world
  let stored
  try{stored=JSON.parse(localStorage.getItem(chapterKey))}catch{}

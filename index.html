@@ -111,9 +111,50 @@ aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
 #choices{clear:both;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #choices button{padding:0 10px;letter-spacing:0;font-size:clamp(12px,1.9vw,16px)}
 @media(max-height:360px){#actions button,#sideActions button{font-size:12px;padding:0 9px;min-height:38px}#script{max-height:91vh}#choices button{min-height:38px}#modes button{padding:0 6px}}
+#yardStart{background:#ffbc53;color:#172125;border-color:#ffd386;box-shadow:0 3px #a24a23}
+#sideActions button{letter-spacing:.4px}
+#sideActions{flex-wrap:wrap}
+#modes button{min-width:0;padding:0 4px;letter-spacing:0;font-size:clamp(10px,1.8vw,14px)}
+#radar{position:absolute;inset:62px var(--edge) auto auto;width:clamp(68px,23vh,115px);height:auto;border:2px solid #89aba1;cursor:pointer;background:#152727;box-shadow:0 3px #05151488}
+nav.yard #channel{right:calc(var(--edge) + clamp(68px,23vh,115px) + 7px);top:63px;font-size:11px;padding:3px 6px}
+nav.yard #quest{padding:0;background:transparent;border:0}
+#task{padding:0 9px;min-height:33px;letter-spacing:0;border:1px solid #b09952;background:#172324ec}
+#forecast{position:absolute;left:var(--edge);top:92px;background:#102527d9;color:#b9dfdc;font-size:12px;padding:5px 8px}
+nav.yard #note{top:29%;font-size:12px;max-width:35%;padding:5px 8px}
+nav.yard #talk{max-width:32%;letter-spacing:0;padding:0 10px}
+#yardOverlay{position:fixed;inset:0;display:grid;place-items:center;z-index:2;background:#0713169c}
+#book{width:min(720px,95vw);max-height:94vh;display:flex;flex-direction:column;border:2px solid #58776d;background:#102226fa;box-shadow:0 6px #071317;border-top:3px solid #ffa841}
+#book *{touch-action:pan-y}
+#book button{min-height:39px;font-size:clamp(12px,1.8vw,15px);letter-spacing:0;padding:5px 9px}
+#book button:disabled{opacity:.55}
+#sheetBar,#bookTabs,.spread,.slot,.strip{display:flex;align-items:center;gap:7px}
+#sheetBar{padding:6px 10px;background:#1a3033;justify-content:space-between;color:#ffd385}
+#bookTabs{padding:7px 10px 0}
+#bookTabs button{flex:1}
+#bookTabs .current{color:#152125;background:#f6bf66;border-color:#fdce81}
+#pages{padding:10px 13px;overflow:auto;overscroll-behavior:contain}
+#pages h2{color:#ffc669;margin:0 0 6px;font-size:clamp(17px,3vw,23px)}
+#pages p{font:500 clamp(14px,2.1vw,17px)/1.4 system-ui;margin:6px 0 12px;color:#e3e7d8}
+#pages .sub{color:#9bc6b6;margin:0 0 7px}
+#pages .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0}
+#pages button{color:#ffda8c}
+#pages .primary{color:#132126}
+#pages .slot{background:#213638;border:1px solid #3a4b43;padding:6px 9px;justify-content:space-between}
+#pages .slot.active{border-left:4px solid #ffbd51}
+#pages .strip{flex-wrap:wrap;margin-top:8px}
+#pages .spread{align-items:flex-start;gap:14px}
+#pages canvas{position:static;width:clamp(74px,17vh,102px);height:auto;flex:none;border:2px solid #536e67}
+#pages #atlas{width:min(42vw,62vh);cursor:crosshair;touch-action:none}
+#pages .side{flex:1}
+#feedback{padding:6px 12px;color:#a6d9cd;background:#0c1a1d;font-size:12px}
+@media(max-height:350px){#book button{min-height:32px;padding:3px 6px}#sheetBar{padding:3px 8px}#pages{padding:7px 10px}#forecast{font-size:10px}#logo{margin:1vh 0}#sideActions{margin-top:7px}nav.yard #channel{top:50px}#radar{top:51px}}
+@media(max-width:590px){#sideActions{gap:4px}#sideActions button{font-size:11px;padding:0 5px}#modes{gap:3px}#bookTabs{gap:3px}#bookTabs button{font-size:11px;padding:4px}#pages .slot{padding:4px}#pages .grid{gap:4px}nav.yard #channel{font-size:9px}#task{font-size:11px}}
+aside{z-index:5}
+#pages #atlas{width:min(42vw,calc(93vh - 164px));min-width:120px}
+@media(max-height:400px){#pages .side p{font-size:13px;line-height:1.28;margin:5px 0}#pages .side h2{font-size:16px}#bookTabs{padding-top:4px}#pages{padding:7px 10px}}
 </style>
 <canvas id="scene"></canvas>
-<nav hidden><button id="talk" hidden>Говорить</button><button id="channel" aria-label="Комната и приглашение" hidden></button>
+<nav hidden><canvas id="radar" width="100" height="100" hidden aria-label="Карта"></canvas><div id="forecast" hidden></div><button id="talk" hidden>Говорить</button><button id="channel" aria-label="Комната и приглашение" hidden></button>
  <div id="hud"></div><div id="quest"></div>
  <div id="buttons"><button id="bag" hidden>РЮКЗАК</button><button id="build"></button><button id="pause" aria-label="Пауза"></button></div>
  <div id="pad"><div id="nub"></div></div>
@@ -126,14 +167,14 @@ aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
  <h1 hidden></h1>
  <p id="caption"></p>
  <div id="actions"><button id="go" class="primary"></button><button id="new" hidden>НОВЫЙ МИР</button></div>
- <div id="sideActions"><button id="story">СЮЖЕТ · ГЛАВА 1</button><button id="network">ИГРА ПО СЕТИ</button></div>
+ <div id="sideActions"><button id="story">СЮЖЕТ · ГЛАВА 1</button><button id="yardStart">ГЛАВА 2 · МУСОРЩИКИ</button><button id="network">ИГРА ПО СЕТИ</button></div>
 </main>
 <div id="radio" hidden>
  <section id="panel" role="dialog" aria-label="Игра по сети">
   <div class="top"><h2 id="radioTitle">Игра по сети</h2><button id="back">НАЗАД</button></div>
   <div id="connect">
    <p>Выбери мир для 1–4 игроков или введи код друга.</p>
-   <div id="modes"><button id="campaign">СЮЖЕТ</button><button class="chosen" id="survival">ВЫЖИВАНИЕ</button><button id="mission">РАДИОМАЧТА</button></div>
+   <div id="modes"><button id="campaign">ГЛАВА 1</button><button id="zone">ГЛАВА 2</button><button class="chosen" id="survival">ВЫЖИВАНИЕ</button><button id="mission">РАДИОМАЧТА</button></div>
    <p id="modeHint">Без финала. Строй базы, ищи еду и создавай оружие.</p>
    <div class="row"><button id="host" class="primary">СОЗДАТЬ КОМНАТУ</button></div>
    <div class="row"><input id="code" maxlength="6" placeholder="Код комнаты" inputmode="numeric" autocomplete="off" aria-label="Код комнаты"><button id="join">ВОЙТИ</button></div>
@@ -167,6 +208,12 @@ aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
   <p id="speech" aria-live="polite"></p><div id="choices"></div>
  </section>
 </div>
+<div id="yardOverlay" hidden>
+ <section id="book" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div id="sheetBar"><span id="sheetTitle"></span><button id="bookClose">Закрыть ×</button></div>
+  <div id="bookTabs"></div><div id="pages"></div><div id="feedback"></div>
+ </section>
+</div>
 <aside hidden>
  <svg viewBox="0 0 64 64"><path d="M22 8h20v48H22zM16 8v48l4 4h24l4-4V8l-4-4H20zm13 42h6v3h-6z" fill-rule="evenodd"/><path d="M51 13q10 6 8 19l-4-4-3 3 8 8 8-8-3-3-2 2q0-16-12-22zM13 51Q3 45 5 32l4 4 3-3-8-8-8 8 3 3 2-2q0 16 12 22z"/></svg>
  <h1>Переверните смартфон</h1>
@@ -174,6 +221,7 @@ aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
  <button class="primary" id="rotate">ПОВЕРНУТЬ ЭКРАН</button>
 </aside>
 <script src="core.js"></script>
+<script src="zone.js"></script>
 <script>
 'use strict'
 const $=s=>document.querySelector(s),c=$('#scene'),g=c.getContext('2d')
@@ -301,9 +349,11 @@ let fireTap=false,dx=0,dy=0,joy=null,shot=null,keys={},notice=0,flash=0,target=n
 const saveKey='taiga-world-v3'
 function save(){
  if(!world||net)return
- try{localStorage.setItem(world.chapter?chapterKey:saveKey,JSON.stringify(world));saveOK=true}catch{saveOK=false}
+ try{localStorage.setItem(world.zone?yardKey:world.chapter?chapterKey:saveKey,JSON.stringify(world));saveOK=true}catch{saveOK=false}
 }
 function paintGround(){
+ terrain.width=terrain.height=world.size||size
+ if(world.zone)return paintYard()
  let ctx=terrain.getContext('2d'),r=random(world.seed)
  const tile=(x,y,w,h,col)=>rect(x,y,w,h,col,ctx)
  tile(0,0,size,size,'#6e8849')
@@ -349,6 +399,7 @@ function nearbyTree(){
 }
 function say(s,seconds=1.75){$('#note').textContent=s;notice=seconds}
 function chop(){
+ if(world?.zone)return yardCommand('chop')
  if(!active||planning)return
  if(net)return queueAction('chop')
  let tree=nearbyTree()
@@ -359,12 +410,18 @@ function chop(){
 function build(){
  if(!active)return
  if(planning){planning=false;return}
+ if(world.zone)return openYard('build')
  if(room()){say('Сначала выйди из дома');return}
  if(p.wood<6){say('Нужно 6 древесины. Сруби 3 дерева.',2.6);return}
  planning=true;shot=null;notice=0
 }
 function place(){
  if(!active||!planning)return
+ if(world.zone){
+  const site=Zone.plan(world,p,planning,others)
+  if(site.reason)return say(site.reason)
+  const type=planning;planning=false;return yardCommand('build:'+type)
+ }
  const {h,blocked}=blueprint()
  if(blocked){say('Нужно свободное место');return}
  if(p.wood<6)return
@@ -375,6 +432,7 @@ function place(){
  say('База готова! Зелёный домик укажет путь назад.',4);save()
 }
 function tick(dt){
+ if(world.zone)return yardTick(dt)
  if(reading!==null)return
  world.time+=dt;notice-=dt;flash-=dt;hurt-=dt;p.cd-=dt
  let x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
@@ -493,6 +551,7 @@ function house(h,open){
  for(let j=0;j<3;j++)rect(x-2*j-1,y+35+j*2,4*j+2,2,h.base?'#7bffb5':'#ffce60')
 }
 function person(o,hero){
+ if(world.zone)return survivor(o,hero)
  let {x,y}=o
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(hero?o.face:p.x<x?-1:1,1)
  rect(-7,-2,14,4,'#202a27aa')
@@ -520,6 +579,11 @@ function drawTree(t){
  g.globalAlpha=1
 }
 function draw(t){
+ if(world.zone)return drawYard(t)
+ if($('nav').classList.contains('yard')){
+  $('nav').classList.remove('yard');$('#forecast').hidden=$('#radar').hidden=true
+  $('#bag').hidden=!endless()
+ }
  let a=c.width>>1,b=c.height>>1,home=room()
  g.save();g.translate(a-Math.round(p.x),b-Math.round(p.y))
  rect(p.x-a-2,p.y-b-2,c.width+4,c.height+4,'#244553')
@@ -608,12 +672,13 @@ function menu(title='',text='',label='НАЧАТЬ ВЫЛАЗКУ'){
  active=false;planning=false;release();resize()
  $('nav').hidden=true;$('main').hidden=false
  $('#logo').hidden=!!title;$('h1').hidden=!title;$('h1').textContent=title
- $('#caption').textContent=text||'В вылазке собери три батареи для мачты. В сюжете узнай, кто зовёт весь посёлок на вокзал.'
+ $('#caption').textContent=text||'Северка молчит. На свалку Мёртвой зоны прибыла электричка без машиниста.'
  $('#go').innerHTML=icon('play')+label
- $('#new').hidden=!world||!!world.chapter
- $('#network').hidden=!!world?.chapter
- $('#story').textContent=world?.chapter?'В МЕНЮ':'СЮЖЕТ · ГЛАВА 1'
- try{if(!world?.chapter&&localStorage.getItem('taiga-chapter-1'))$('#story').textContent='ПРОДОЛЖИТЬ СЮЖЕТ'}catch{}
+ $('#yardStart').hidden=!!world?.chapter||!!world?.zone
+ $('#new').hidden=!world||!!world.chapter||!!world.zone
+ $('#network').hidden=!!world?.chapter||!!world?.zone
+ $('#story').textContent=world?.chapter||world?.zone?'В МЕНЮ':'СЮЖЕТ · ГЛАВА 1'
+ try{if(!world?.zone&&!world?.chapter&&localStorage.getItem('taiga-chapter-1'))$('#story').textContent='ПРОДОЛЖИТЬ СЮЖЕТ'}catch{}
  $('#tag').textContent=world?'ТАЙГА / СЕКТОР '+String(world.seed%100).padStart(2,'0'):'ТАЙГА / СЕКТОР 07'
 }
 function start(){
@@ -626,8 +691,12 @@ function start(){
 function pause(){
  if(!active)return
  if(reading==='end')return
- closeScene()
+ closeYard();closeScene()
  if(net)return showRoom()
+ if(world.zone){
+  save()
+  return menu('Глава 2 · Мусорщики','День '+world.zone.day+' · '+(saveOK?'Лагерь сохранён':'Нет сохранения'),'ПРОДОЛЖИТЬ')
+ }
  if(world.chapter){
   save()
   return menu('Глава 1 · Пауза','Цель — '+chapterSite(world).name+(saveOK?' · Прогресс сохранён':' · Нет сохранения'),'ПРОДОЛЖИТЬ')
@@ -675,6 +744,10 @@ window.onpointerup=window.onpointercancel=e=>{
 }
 window.onkeydown=e=>{
  if(!active||portrait)return
+ if(world.zone){
+  if(!$('#yardOverlay').hidden){if(e.code==='Escape')closeYard();return}
+  if(!e.repeat&&['KeyJ','KeyI','KeyM'].includes(e.code))return openYard({KeyJ:'tasks',KeyI:'items',KeyM:'map'}[e.code])
+ }
  if(reading!==null){
   if(e.code==='Escape'&&reading!=='end')closeScene()
   return
@@ -715,5 +788,7 @@ function frame(t){
 requestAnimationFrame(frame)
 </script>
 <script src="chapter.js"></script>
+<script src="yard-art.js"></script>
+<script src="yard.js"></script>
 <script src="coop.js"></script>
 </html>

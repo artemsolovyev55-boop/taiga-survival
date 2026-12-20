@@ -44,6 +44,7 @@ function generateWorld(seed){
 }
 function inside(o,h,extra=0){return Math.abs(o.x-h.x)<40+extra&&Math.abs(o.y-h.y)<30+extra}
 function blocked(world,o,enemy){
+ if(enemy&&world.zone?.fences.some(f=>Math.abs(o.x-f.x)<21&&Math.abs(o.y-f.y)<6))return true
  for(let h of world.houses){
   if(!inside(o,h,3))continue
   if(enemy)return true
@@ -54,7 +55,8 @@ function blocked(world,o,enemy){
  return false
 }
 function move(world,o,x,y,enemy=false){
- let nx=clip(o.x+x,6,size-6),ny=clip(o.y+y,6,size-6)
+ const edge=(world.size||size)-6
+ let nx=clip(o.x+x,6,edge),ny=clip(o.y+y,6,edge)
  if(!blocked(world,{x:nx,y:o.y},enemy))o.x=nx
  if(!blocked(world,{x:o.x,y:ny},enemy))o.y=ny
  else if(!enemy&&Math.abs(x)<Math.abs(y)){
@@ -145,4 +147,5 @@ function nearScriptedSite(w,h){
  return w.chapter&&[0,3].some(i=>inside(chapterSite(w,i),h,24))
 }
 
-if(typeof module!=='undefined')module.exports={blocked,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan,beginChapter,chapterAction,chapterTick,chapterShelter,chapterSite}
+const zoneCore={inside,move,clearShot,dist,clip,random}
+if(typeof module!=='undefined')module.exports={random,blocked,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan,beginChapter,chapterAction,chapterTick,chapterShelter,chapterSite}

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import server from './server.js'
 import core from './core.js'
+import Zone from './zone.js'
 const {handle,rooms,step}=server
 const call=(op,params={})=>handle({op,...params})
 assert.ok(call('create',{nick:' '}).error)
@@ -74,7 +75,101 @@ for(const ending of ['bus','town','both']){
  assert.equal(act('8:'+ending).state,'won')
  assert.equal(send(b||a).chapter.ending,ending)
  assert.equal(act('8:bus').chapter.ending,ending)
+ const transition=send(a,{seq:send(a).ack+1,action:'nextZone'})
+ assert.equal(transition.mode,'zone')
+ assert.equal(transition.zone.ending,ending)
+ assert.equal(transition.state,'play')
+ assert.equal(send(b||a).seed,transition.seed)
+ assert.equal(send(b||a).zone.stage,0)
  for(const user of [a,b])if(user)call('leave',{code:a.code,token:user.token})
 }
 assert.equal(rooms.size,0)
 console.log('Глава 1 пройдена по обоим маршрутам. Все три концовки проверены.')
+
+// Chapter 2. Explore, spend supplies and make progress across a shared room.
+{
+ const a=call('create',{mode:'zone',nick:'Ася'})
+ const code=a.code,r=rooms.get(code),w=r.world,s=w.zone
+ const hero=r.members.get(a.token).p
+ const pos=(x,y)=>Object.assign(hero,{x,y})
+ let seq=0
+ const doIt=action=>call('sync',{code,token:a.token,seq:++seq,action})
+ const tick=()=>step(r,1/30,Date.now())
+ assert.deepEqual(w.drops,Zone.generate(w.seed).drops)
+ assert.ok(w.size===2400&&w.drops.length>450&&w.houses.length>=20)
+ doIt('marta');assert.equal(s.stage,0)
+ pos(1240,1200);doIt('marta');assert.equal(s.stage,1)
+ doIt('skill:run');doIt('skill:run')
+ assert.equal(hero.skills.run,1)
+ doIt('track:0')
+ const [,k,q]=Zone.jobs[Zone.job(w.seed,0,0)]
+ hero[k]=q
+ doIt('job:0')
+ assert.equal(hero[k],0)
+ assert.equal(hero.rounds[0],1)
+ assert.equal(hero.track,-1)
+ assert.equal(hero.points,1)
+ assert.equal(s.stock.wire,1)
+ pos(1190,1150)
+ doIt('build:house');assert.ok(!Zone.home(w))
+ for(const t of w.trees.slice(-6)){pos(t.x,t.y);doIt('chop')}
+ assert.equal(s.stock.wood,12)
+ for(const d of w.drops.slice(-5)){pos(d.x,d.y);tick()}
+ assert.equal(s.stock.metal,6)
+ doIt('craft:ammo');doIt('craft:wire')
+ assert.equal(s.stock.metal,4)
+ const build=(x,y,k)=>{pos(x,y);doIt('build:'+k)}
+ build(1190,1150,'house');assert.equal(s.stage,2)
+ build(1110,1120,'bed');doIt('bed:0')
+ assert.equal(s.stage,3)
+ build(1100,1170,'fence')
+ assert.equal(core.blocked(w,s.fences[0],true),true)
+ assert.equal(core.blocked(w,s.fences[0],false),false)
+ assert.equal(s.stage,4)
+ build(1260,1130,'gen');doIt('link')
+ assert.equal(s.stage,5)
+ assert.equal(s.stock.wood,0)
+ assert.equal(s.power,true)
+ const b=call('join',{nick:'Макс',code})
+ assert.equal(b.zone.stage,5)
+ assert.equal(b.zone.power,true)
+ assert.equal(b.players.find(o=>o.id===b.id).skills.run,0)
+ pos(1190,1107)
+ doIt('sleep');assert.equal(s.day,1)
+ Object.assign(r.members.get(b.token).p,{x:1180,y:1107})
+ doIt('sleep')
+ assert.equal(s.day,2)
+ assert.equal(s.beds[0].growth,60)
+ pos(1110,1097);doIt('bed:0')
+ assert.equal(hero.veg,3);assert.equal(s.stage,7)
+ doIt('train');assert.equal(s.stage,7)
+ pos(1640,800);doIt('train');assert.equal(s.stage,8)
+ pos(1240,1200);doIt('marta')
+ assert.equal(call('sync',{code,token:b.token}).zone.stage,9)
+ assert.equal(r.state,'play')
+ for(const user of [a,b])call('leave',{code,token:user.token})
+ assert.equal(rooms.size,0)
+}
+{
+ const w=Zone.generate(21),p=w.p,s=w.zone
+ w.z=[];w.drops=[]
+ const advance=input=>Zone.tick(w,[{p,input,notify:()=>{}}],.1)
+ s.beds.push({growth:0,bonus:0})
+ advance({x:1})
+ const dx=p.x-1200,normal=100-p.food
+ assert.equal(s.beds[0].growth,.1)
+ s.clock=145;p.x=1200
+ advance({x:1})
+ assert.ok(p.x-1200<dx)
+ assert.ok(s.beds[0].growth>.29)
+ s.clock=205;p.x=1200;w.z=[{x:1285,y:1200,hp:2,cd:0}]
+ advance({fire:true})
+ assert.equal(p.ammo,24)
+ s.clock=30;p.food=100
+ advance({fire:true})
+ assert.equal(p.ammo,23)
+ assert.ok(100-p.food>normal*1.9)
+ p.x=2300;advance({x:1})
+ assert.ok(p.x>2300)
+}
+console.log('Глава 2 пройдена. Переход, поручения, умения, лагерь, урожай и погода проверены.')

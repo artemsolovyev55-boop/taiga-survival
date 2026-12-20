@@ -36,7 +36,7 @@ function askName(op){
  pendingOp=op
  $('#connect').hidden=true
  $('#nickname').hidden=false
- $('#radioTitle').textContent=op==='join'?'Комната '+code:choice==='survival'?'Выживание':choice==='story'?'Глухой эфир':'Радиомачта'
+ $('#radioTitle').textContent=op==='join'?'Комната '+code:choice==='zone'?'Мусорщики':choice==='survival'?'Выживание':choice==='story'?'Глухой эфир':'Радиомачта'
  $('#nick').value=''
  $('#play').disabled=true
  $('#play').textContent=op==='join'?'ВОЙТИ В МИР':'ИГРАТЬ'
@@ -91,6 +91,7 @@ async function enter(op,session){
  }finally{busy=false;$('#back').disabled=false;$('#nick').disabled=false;$('#play').disabled=!playerName($('#nick').value)}
 }
 function showRoom(){
+ closeYard()
  closeScene()
  closeBag();active=false;planning=false;release();resize()
  $('nav').hidden=true;$('main').hidden=true
@@ -105,7 +106,7 @@ function lobby(data){
  $('#launch').hidden=end
  $('#invite').hidden=$('#copy').hidden=end
  $('#share').hidden=end||!navigator.share
- const mode=data.mode==='story'?'Глава 1 · Глухой эфир':data.mode==='survival'?'Выживание · День '+data.day:'Радиомачта · Батареи '+data.n+'/3'
+ const mode=data.mode==='zone'?'Глава 2 · Мусорщики':data.mode==='story'?'Глава 1 · Глухой эфир':data.mode==='survival'?'Выживание · День '+data.day:'Радиомачта · Батареи '+data.n+'/3'
  $('#roomHint').textContent=end?(data.state==='won'?'Сигнал принят!':'Команда погибла.')+' '+mode:
   mode+' · Отправь ссылку друзьям. Игра продолжится, пока открыто меню.'
  let team=data.players.map(o=>o.id+o.nick).join()+':'+data.leader
@@ -122,9 +123,10 @@ function lobby(data){
 function resumeRoom(){
  if(net?.state!=='play')return
  $('#radio').hidden=true;$('nav').hidden=false;$('#channel').hidden=false
- $('#bag').hidden=!endless();active=true;release();resize()
+ $('#bag').hidden=!endless()&&!world.zone;active=true;release();resize()
 }
 function leave(error){
+ closeYard()
  closeScene()
  let old=net
  if(!old)return
@@ -142,6 +144,7 @@ function queueAction(action){
  if(net.queue.length<3)net.queue.push(action)
 }
 function inputs(){
+ if(net.state==='won'&&net.queue[0]==='nextZone')return {seq:net.ack+1,action:'nextZone'}
  if(!active||portrait||!p||p.hp<=0)return {}
  const x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const y=dy+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp))
@@ -182,10 +185,21 @@ function applyState(data){
  }
  if(finale&&!changed)return
  const me=data.players.find(o=>o.id===n.id)
- if(!n.playing){
-  world=generateWorld(data.seed);paintGround()
+ const entering=!!data.zone&&(!n.playing||!world?.zone)
+ if(!n.playing||entering){
+  if(entering){closeScene();closeYard();planning=false;mapMark=null;release()}
+  world=data.zone?Zone.generate(data.seed):generateWorld(data.seed);paintGround()
   p=world.p;Object.assign(p,me)
   flash=hurt=notice=0;n.playing=true
+ }
+ if(data.zone){
+  const finished=world.zone.stage===8&&data.zone.stage===9
+  world.zone=data.zone
+  if(finished&&active)openYard('end')
+  if(data.used){
+   for(const d of world.drops)d.used=false
+   for(const i of data.used)world.drops[i].used=true
+  }
  }
  if(data.houses){
   world.houses=data.houses
@@ -207,14 +221,17 @@ function applyState(data){
  if(dist(xy,me)<16)Object.assign(p,xy)
  others=data.players.filter(o=>o!==me).map(o=>({...o,tint:colors[o.id]}))
  if(me.shot){target=me.shot;flash=.06}
- if(me.hp<=0){closeBag();closeScene()}
+ if(me.hp<=0){closeBag();closeScene();closeYard()}
  if(me.hp<=0||room())planning=false
  if(n.event!==data.event){n.event=data.event;say(data.message)}
  if(finale){
   $('#radio').hidden=true
   $('nav').hidden=true
   active=true;resize();showScene('end')
- }else if(changed)resumeRoom()
+ }else if(changed||entering){
+  resumeRoom()
+  if(entering)openYard(data.zone.stage?'tasks':'intro')
+ }
 }
 function networkFrame(dt){
  notice-=dt;hurt-=dt;flash-=dt
@@ -272,10 +289,10 @@ $('#copy').onclick=async()=>{
 }
 let choice='survival',tab='items'
 function endless(){return net?.data?.mode==='survival'}
-for(let mode of ['mission','survival','campaign'])$('#'+mode).onclick=()=>{
+for(let mode of ['mission','survival','campaign','zone'])$('#'+mode).onclick=()=>{
  choice=mode==='campaign'?'story':mode
  for(let b of document.querySelectorAll('#modes button'))b.classList.toggle('chosen',b.id===mode)
- $('#modeHint').textContent=mode==='campaign'?'Глава 1 · Глухой эфир. Решения общие для всей команды.':mode==='survival'?'Без финала. Строй базы, ищи еду и создавай оружие.':'Собери три батареи и запусти радиомачту.'
+ $('#modeHint').textContent=mode==='zone'?'Свалка Мёртвой зоны · Построй дом и разыщи пассажиров поезда.':mode==='campaign'?'Глава 1 · Глухой эфир. Решения общие для всей команды.':mode==='survival'?'Без финала. Строй базы, ищи еду и создавай оружие.':'Собери три батареи и запусти радиомачту.'
 }
 $('#share').onclick=async()=>{
  try{await navigator.share({title:'Глухой эфир',url:$('#invite').value})}
@@ -284,6 +301,7 @@ $('#share').onclick=async()=>{
 function closeBag(){$('#bagPanel').hidden=true}
 $('#closeBag').onclick=closeBag
 $('#bag').onclick=()=>{
+ if(world.zone)return openYard('items')
  release();planning=false;tab='items'
  $('#bagPanel').hidden=false;renderPack()
 }

@@ -4,6 +4,7 @@ const http=require('node:http'), fs=require('node:fs'), path=require('node:path'
 const {randomInt,randomBytes}=require('node:crypto')
 const {networkInterfaces}=require('node:os')
 const {beginChapter,chapterAction,chapterTick,chapterShelter,blocked,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan}=require('./core')
+const Zone=require('./zone')
 const port=Number(process.env.PORT||3000)
 const rooms=new Map()
 // Some Android systems allow listening on Wi-Fi but hide network interfaces.
@@ -64,6 +65,11 @@ function supplies(r,m,type){
 function action(r,m,type){
  const w=r.world,p=m.p
  if(p.hp<=0)return
+ if(w.zone){
+  const msg=Zone.action(w,p,type,recent(r).map(o=>o.p))
+  if(msg)tell(m,msg)
+  return
+ }
  if(w.chapter&&typeof type==='string'&&type.startsWith('story:')){
   if(!chapterAction(w,p,type.slice(6)))return tell(m,'Подойди к текущей цели')
   if(w.chapter.ending)r.state='won'
@@ -92,6 +98,10 @@ function step(r,dt,now){
  let live=recent(r,now)
  if(!live.length||r.state!=='play')return
  const w=r.world
+ if(w.zone){
+  Zone.tick(w,live.map(m=>({p:m.p,input:now-m.seen<450?m.input:{},notify:msg=>tell(m,msg)})),dt)
+  return
+ }
  w.time+=dt
  const endless=r.mode==='survival'
  if(endless&&w.time>=r.day*100){
@@ -176,10 +186,15 @@ function step(r,dt,now){
 function snapshot(r,m,rev){
  const w=r.world,players=recent(r)
  const data={chapter:w.chapter,mode:r.mode,day:r.day,code:r.code,state:r.state,id:m.p.id,leader:players[0]?.p.id,
-  players:players.map(a=>({...a.p,wait:Math.max(0,Math.ceil(a.respawn-w.time))})),
+  players:players.map(a=>({...a.p,wait:Math.max(0,Math.ceil(w.zone?a.p.wait||0:a.respawn-w.time))})),
   event:m.event,message:m.message}
  Object.assign(data,{seed:w.seed,time:w.time,z:w.z.map(o=>[Math.round(o.x*10)/10,Math.round(o.y*10)/10]),wood:w.p.wood,n:w.p.n,rev:r.rev})
- if(r.rev!==rev){
+ if(w.zone){
+  data.zone=w.zone;data.wood=w.zone.stock.wood;data.rev=w.rev
+  data.z=w.z.filter(o=>dist(m.p,o)<540).map(o=>[Math.round(o.x),Math.round(o.y)])
+  if(w.rev!==rev)data.used=w.drops.flatMap((o,i)=>o.used?[i]:[])
+ }
+ if(data.rev!==rev){
   data.houses=w.houses
   data.cuts=[];data.removed=[]
   w.trees.forEach((t,i)=>{if(t.removed)data.removed.push(i);else if(t.cut)data.cuts.push(i)})
@@ -196,8 +211,9 @@ function handle(d){
   let code
   do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
   r={code,world:generateWorld(randomInt(2**32)),members:new Map(),state:'play',rev:0}
-  r.mode=d.mode==='story'?'story':d.mode==='survival'?'survival':'mission'
+  r.mode=d.mode==='zone'?'zone':d.mode==='story'?'story':d.mode==='survival'?'survival':'mission'
   if(r.mode==='survival')survival(r)
+  if(r.mode==='zone')r.world=Zone.generate(r.world.seed)
   if(r.mode==='story')beginChapter(r.world)
   rooms.set(code,r)
  }
@@ -210,11 +226,12 @@ function handle(d){
   let token=randomBytes(24).toString('hex')
   let id=[1,2,3,4].find(i=>![...r.members.values()].some(a=>a.p.id===i))
   let p={...r.world.p,nick,cans:1,kits:0,scrap:0,plan:false,rifle:false,id,x:600+(id-1)*15}
+  if(r.world.zone)Zone.initPlayer(p,id)
   const players=recent(r)
   const friend=players.find(a=>a.p.hp>0)
   if(friend){
    const spot=[16,-16,32,-32,0].map(offset=>({x:friend.p.x+offset,y:friend.p.y}))
-    .find(o=>o.x>5&&o.x<size-5&&!blocked(r.world,o,false)&&
+    .find(o=>o.x>5&&o.x<(r.world.size||size)-5&&!blocked(r.world,o,false)&&
      players.every(a=>dist(a.p,o)>12)&&r.world.houses.every(h=>inside(o,h)===inside(friend.p,h)))
    p.x=spot?.x??friend.p.x;p.y=spot?.y??friend.p.y
   }
@@ -231,6 +248,15 @@ function handle(d){
   return {left:true}
  }
  m.seen=now
+ if(r.state==='won'&&r.world.chapter?.ending&&d.action==='nextZone'&&d.seq===m.seq+1){
+  const w=Zone.generate(randomInt(2**32),r.world.chapter.ending)
+  w.rev=r.rev+1
+  r.mode='zone';r.world=w;r.state='play';m.seq=d.seq
+  for(const a of r.members.values()){
+   Zone.initPlayer(a.p,a.p.id);a.input={};a.respawn=0
+   tell(a,'Глава 2 · Мусорщики')
+  }
+ }
  if(r.state==='play'){
   let axis=v=>Number.isFinite(v)?clip(v,-1,1):0
   m.input={x:axis(d.x),y:axis(d.y),fire:d.fire===true}
@@ -248,7 +274,7 @@ function serve(req,res){
  const url=req.url.split('?')[0]
  if(req.method==='GET'||req.method==='HEAD'){
   if(url==='/healthz')return send(200,'{"ok":true}')
-  const file=({'/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js'})[url]
+  const file=({'/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js','/zone.js':'zone.js','/yard.js':'yard.js','/yard-art.js':'yard-art.js'})[url]
   if(typeof file!=='string')return send(404,'{}')
   fs.readFile(path.join(__dirname,file),(err,data)=>{
    if(err)return send(404,'{}')
