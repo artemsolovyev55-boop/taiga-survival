@@ -152,6 +152,19 @@ nav.yard #talk{max-width:32%;letter-spacing:0;padding:0 10px}
 aside{z-index:5}
 #pages #atlas{width:min(42vw,calc(93vh - 164px));min-width:120px}
 @media(max-height:400px){#pages .side p{font-size:13px;line-height:1.28;margin:5px 0}#pages .side h2{font-size:16px}#bookTabs{padding-top:4px}#pages{padding:7px 10px}}
+#newsButton{position:absolute;top:var(--bottom);right:var(--edge);background:#102427ef;color:#ffcf77;min-height:38px;font-size:13px;border-color:#ffc060a6;padding:0 12px}
+#newsButton:before{content:'';width:7px;height:7px;background:#ffa942;box-shadow:0 0 8px #f86e29}
+#newsBox{color:var(--milk);background:#102427fa;width:min(620px,94vw);padding:0;max-height:92vh;border:2px solid #58776d;border-top:3px solid var(--gold);box-shadow:0 7px #071317;overflow:auto;overscroll-behavior:contain}
+#newsBox::backdrop{background:#031419aa}
+#newsBox,#newsBox *{touch-action:pan-y}
+#newsBox header{position:sticky;top:0;background:#1a3033;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;color:#ffd385;letter-spacing:1px}
+#newsBox button{padding:0 10px;min-height:36px;font-size:13px}
+#newsBox article{padding:13px 18px;border-bottom:1px solid #4d655b}
+#newsBox h2{color:#ffd078;font-size:clamp(16px,2.4vw,20px);margin:0 0 6px}
+#newsBox ul{margin:0;padding-left:17px;font:500 clamp(14px,2vw,17px)/1.4 system-ui}
+#newsBox li+li{margin-top:5px}
+#newsBox li::marker{color:#8ed8ac}
+@media(max-height:320px){#newsButton{top:6px;min-height:32px;font-size:11px}}
 </style>
 <canvas id="scene"></canvas>
 <nav hidden><canvas id="radar" width="100" height="100" hidden aria-label="Карта"></canvas><div id="forecast" hidden></div><button id="talk" hidden>Говорить</button><button id="channel" aria-label="Комната и приглашение" hidden></button>
@@ -161,7 +174,11 @@ aside{z-index:5}
  <div id="tools"><button id="chop" class="round"></button><button id="fire" class="round"></button><button id="place" class="round" hidden></button></div>
  <div id="help"></div><div id="note" hidden></div>
 </nav>
+<dialog id="newsBox" aria-labelledby="newsTitle">
+ <header><span id="newsTitle">НОВОСТИ ИГРЫ</span><button id="newsClose">Закрыть ×</button></header>
+</dialog>
 <main>
+ <button id="newsButton">НОВОСТИ</button>
  <small id="tag">ТАЙГА &nbsp;/&nbsp; СЕКТОР 07</small>
  <canvas id="logo" width="172" height="49" aria-label="Глухой эфир"></canvas>
  <h1 hidden></h1>
@@ -220,11 +237,27 @@ aside{z-index:5}
  <p>Для игры держите телефон горизонтально. Если экран не поворачивается, включите автоповорот в настройках телефона.</p>
  <button class="primary" id="rotate">ПОВЕРНУТЬ ЭКРАН</button>
 </aside>
+<script src="news.js"></script>
 <script src="core.js"></script>
 <script src="zone.js"></script>
 <script>
 'use strict'
 const $=s=>document.querySelector(s),c=$('#scene'),g=c.getContext('2d')
+const newsBox=$('#newsBox')
+$('#newsButton').textContent='НОВОСТИ · '+editions[0].version
+$('#newsButton').onclick=()=>{
+ if(!newsBox.querySelector('article'))for(const {version,title,changes} of editions){
+  const card=document.createElement('article'),heading=document.createElement('h2'),list=document.createElement('ul')
+  heading.textContent=version+' · '+title
+  for(const entry of changes){
+   const item=document.createElement('li')
+   item.textContent=entry;list.append(item)
+  }
+  card.append(heading,list);newsBox.append(card)
+ }
+ newsBox.showModal();newsBox.scrollTop=0
+}
+$('#newsClose').onclick=()=>newsBox.close()
 const paths={
  play:'M5 2L22 12 5 22Z', pause:'M5 3h5v18H5zM14 3h5v18h-5z',
  heart:'M2 5h3V3h5v2h4V3h5v2h3v9h-3v3h-3v3h-3v2h-2v-2H8v-3H5v-3H2z',

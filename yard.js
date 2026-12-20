@@ -95,11 +95,13 @@ function yardGoal(){
    else {text='Проведи свет';point=s.gen}
    break
   case 5:point=h;text='Спать дома';break
-  case 6:point=s.beds.find(b=>b.growth>=0);text='Собери урожай';break
+  case 6:
+   point=Zone.harvestGoal(world,p)
+   text=point?.growth<60?'Рост '+Math.floor(point.growth*100/60)+'%':'Собери урожай';break
   case 7:point=Zone.train;text='Вагон № 7';break
  }
  const home=room()
- if(point&&home&&!inside(point,home))point={x:home.x,y:home.y+39}
+ if(home&&((point&&!inside(point,home))||(!point&&text.startsWith('База → '))))point={x:home.x,y:home.y+39}
  else if(point===h&&h&&!home)point={x:h.x,y:h.y+34}
  return {point,text}
 }
@@ -121,7 +123,7 @@ $('#book').onclick=e=>{
  const {ui,do:cmd,plan}=b.dataset
  if(ui)return openYard(ui)
  if(plan){
-  if(room())return say('Выйди из дома')
+  if(room()){say('Выйди из дома');renderYardBook();return}
   closeYard();planning=plan;return
  }
  if(!cmd)return
@@ -130,7 +132,7 @@ $('#book').onclick=e=>{
   if(!net&&world.zone.stage===9)openYard('end')
   return
  }
- if(cmd.startsWith('track:')||cmd==='sleep'||cmd==='marta'||cmd==='train')closeYard()
+ if(cmd.startsWith('track:')||cmd.startsWith('sleep:')||cmd==='marta'||cmd==='train')closeYard()
  yardCommand(cmd)
  if(sheet)renderYardBook()
 }
@@ -155,7 +157,7 @@ function renderYardBook(){
  }else if(sheet==='train'){
   out=spread('Вагон № 7',stage>=7?'«Я вывел пассажиров под землю. Двери вагона заблокировал снаружи. Машиниста укусили, состав ушёл под уклон. Марта, если слышишь, не открывай северный люк». В конце записи три удара.':'Самописец обесточен. Сначала наладь питание и подготовь лагерь для спасённых.',stage===7?button('train','Взять кассету',true):'')
  }else if(sheet==='sleep'){
-  out=spread('Ночлег',s.power?'Ночь пройдёт до 08:00. Урожай созреет, здоровье восстановится. Каждый потратит 15 сытости. Вся команда должна быть в доме.':'В доме слишком холодно. Поставь рядом генератор, подойди к нему с двумя кабелями и подключи свет.',s.power?button('sleep','До утра',true):'')
+  out=spread('Ночлег',s.power?'Ночь пройдёт до 08:00. Урожай созреет, здоровье восстановится. Каждый потратит 15 сытости. Вся команда должна быть в доме.':'В доме слишком холодно. Поставь рядом генератор, подойди к нему с двумя кабелями и подключи свет.',s.power?button('sleep:'+(s.nights??0),'До утра',true):'')
  }else if(who){
   title=who.role+' / '+who.name
   const [name,k,q,msg]=jobData(npc)

@@ -194,6 +194,7 @@ function applyState(data){
  }
  if(data.zone){
   const finished=world.zone.stage===8&&data.zone.stage===9
+  if(sheet==='sleep'&&(data.zone.nights??0)!==(world.zone.nights??0))closeYard()
   world.zone=data.zone
   if(finished&&active)openYard('end')
   if(data.used){

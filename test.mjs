@@ -120,7 +120,7 @@ console.log('Глава 1 пройдена по обоим маршрутам. �
  assert.equal(s.stock.metal,4)
  const build=(x,y,k)=>{pos(x,y);doIt('build:'+k)}
  build(1190,1150,'house');assert.equal(s.stage,2)
- build(1110,1120,'bed');doIt('bed:0')
+ build(1110,1120,'bed');doIt('plant:0')
  assert.equal(s.stage,3)
  build(1100,1170,'fence')
  assert.equal(core.blocked(w,s.fences[0],true),true)
@@ -135,13 +135,23 @@ console.log('Глава 1 пройдена по обоим маршрутам. �
  assert.equal(b.zone.power,true)
  assert.equal(b.players.find(o=>o.id===b.id).skills.run,0)
  pos(1190,1107)
- doIt('sleep');assert.equal(s.day,1)
+ doIt('sleep:0');assert.equal(s.day,1)
  Object.assign(r.members.get(b.token).p,{x:1180,y:1107})
- doIt('sleep')
+ doIt('sleep:0')
  assert.equal(s.day,2)
  assert.equal(s.beds[0].growth,60)
- pos(1110,1097);doIt('bed:0')
+ const guest=r.members.get(b.token).p
+ const postSleep=[hero.food,guest.food]
+ call('sync',{code,token:b.token,seq:1,action:'sleep:0'})
+ assert.equal(s.day,2)
+ assert.deepEqual([hero.food,guest.food],postSleep)
+ pos(1110,1097);doIt('harvest:0')
  assert.equal(hero.veg,3);assert.equal(s.stage,7)
+ Object.assign(guest,{x:hero.x,y:hero.y})
+ const seeds=guest.seeds
+ call('sync',{code,token:b.token,seq:2,action:'harvest:0'})
+ assert.equal(guest.seeds,seeds)
+ assert.equal(s.beds[0].growth,-1)
  doIt('train');assert.equal(s.stage,7)
  pos(1640,800);doIt('train');assert.equal(s.stage,8)
  pos(1240,1200);doIt('marta')
@@ -173,3 +183,21 @@ console.log('Глава 1 пройдена по обоим маршрутам. �
  assert.ok(p.x>2300)
 }
 console.log('Глава 2 пройдена. Переход, поручения, умения, лагерь, урожай и погода проверены.')
+
+{
+ const w=Zone.generate(86),p=w.p,s=w.zone
+ s.beds=[{x:1205,y:1200,growth:5,bonus:1},{x:1310,y:1200,growth:60}]
+ assert.equal(Zone.harvestGoal(w,p),s.beds[1])
+ s.gen={x:1198,y:1200}
+ assert.equal(Zone.nearby(w,p).cmd,'link')
+ s.power=true;s.clock=145
+ assert.equal(Zone.action(w,p,'inspect:0'),'До урожая около 23 с')
+ w.houses.push({base:true,x:p.x,y:p.y,loot:[]})
+ s.clock=30;s.day=4
+ Zone.action(w,p,'sleep:0')
+ assert.equal(s.day,4)
+ assert.equal(s.clock,80)
+ assert.equal(s.beds[0].growth,60)
+ assert.equal(Zone.harvestGoal(w,p),s.beds[0])
+}
+console.log('Патч проверен. Одновременный сон, созревание и повторный сбор урожая.')

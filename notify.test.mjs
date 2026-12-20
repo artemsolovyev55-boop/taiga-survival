@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {announcement,publish} from './notify.mjs'
+import editions from './news.js'
+const patch=editions[0]
+assert.equal(patch.version,JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version)
+assert.ok(announcement().length<4096)
+const env={TELEGRAM_BOT_TOKEN:'test-only',TELEGRAM_CHAT_ID:'-42',RELEASE_TAG:'v'+patch.version}
+const noop=async()=>{}
+const calls=[]
+const fake=async(url,params)=>{
+ calls.push({url,params})
+ return {ok:true,json:async()=>params.method?{ok:true}:patch}
+}
+await publish({},fake,noop)
+await assert.rejects(publish({...env,RELEASE_TAG:'v0'},fake,noop),/Тег/)
+assert.equal(calls.length,0)
+await assert.rejects(publish(env,async(url,params)=>{
+ assert.equal(params.method,undefined)
+ return {ok:true,json:async()=>editions[1]}
+},noop),/Render/)
+await publish(env,fake,noop)
+assert.equal(calls.length,2)
+assert.equal(calls[1].params.method,'POST')
+assert.equal(JSON.parse(calls[1].params.body).text,announcement())
+assert.equal(JSON.parse(calls[1].params.body).chat_id,'-42')
+let sent=0
+await assert.rejects(publish(env,async(url,params)=>{
+ if(params.method){sent++;throw Error(url)}
+ return fake(url,params)
+},noop),/^Error: Нет подтверждения от Telegram/)
+assert.equal(sent,1)
+console.log('Готовность Render и анонс проверены с имитацией API. Сообщения не отправлялись.')

@@ -117,6 +117,13 @@ const Zone=(()=>{
   if(type==='gen'&&s.gen)reason='Генератор уже установлен'
   return {h,blocked:!!reason,reason}
  }
+ function harvestGoal(w,p){
+  const planted=w.zone.beds.filter(b=>b.growth>=0)
+  return best(p,planted.filter(b=>b.growth>=60))||best(p,planted)
+ }
+ function growthRate(w,b){
+  return (weather(w)===1?2:1)*(1+(b.bonus||0)*.2)
+ }
  function nearby(w,p){
   const s=w.zone,h=w.houses.find(o=>inside(p,o))
   if(h)return h.base?{cmd:'sleep',label:'Спать до утра'}:null
@@ -124,8 +131,12 @@ const Zone=(()=>{
   if(near(p,npc))return {cmd:'npc:'+people.indexOf(npc),label:npc.name+' · Говорить'}
   if(near(p,train,38))return {cmd:'train',label:'Самописец'}
   const b=best(p,s.beds)
-  if(near(p,b,24))return {cmd:'bed:'+s.beds.indexOf(b),label:b.growth<0?'Посадить':b.growth>=60?'Собрать':'Рост '+Math.floor(b.growth*100/60)+'%'}
-  if(near(p,s.gen,29)&&!s.power)return {cmd:'link',label:'Подключить'}
+  if(near(p,s.gen,29)&&!s.power&&(!near(p,b,24)||dist(p,s.gen)<dist(p,b)))
+   return {cmd:'link',label:'Подключить'}
+  if(near(p,b,24)){
+   const verb=b.growth<0?'plant':b.growth>=60?'harvest':'inspect'
+   return {cmd:verb+':'+s.beds.indexOf(b),label:verb==='plant'?'Посадить':verb==='harvest'?'Собрать':'Рост '+Math.floor(b.growth*100/60)+'%'}
+  }
   return null
  }
  function action(w,p,cmd,players=[p]){
@@ -196,24 +207,29 @@ const Zone=(()=>{
    if(!pay('link'))return 'Нужно 2 кабеля · Крафт в рюкзаке'
    s.power=true;return ok('Дом подключён · Свет и отопление')
   }
-  if(verb==='bed'&&Number.isInteger(i)&&near(p,s.beds[i],24)&&!h){
+  if(['plant','harvest','inspect'].includes(verb)&&Number.isInteger(i)&&near(p,s.beds[i],24)&&!h){
    const bed=s.beds[i]
+   // Do not turn a delayed harvest from another player into a new planting.
    if(bed.growth<0){
+    if(verb!=='plant')return 'Урожай уже собран'
     if(!p.seeds)return 'Нужны семена'
     p.seeds--;bed.growth=0;bed.bonus=p.skills.farm;return ok('Посажено · Дождь ускоряет рост')
    }
-   if(bed.growth<60)return 'До урожая около '+Math.ceil(60-bed.growth)+' с'
+   if(bed.growth<60)return 'До урожая около '+Math.ceil((60-bed.growth)/growthRate(w,bed))+' с'
+   if(verb!=='harvest')return 'Урожай созрел'
    bed.growth=-1;p.veg+=3+bed.bonus;p.seeds+=2;s.harvest++;experience(p,4)
    return ok('Овощи +'+(3+bed.bonus)+' · Семена +2')
   }
-  if(cmd==='sleep'&&h?.base){
+  if(verb==='sleep'&&h?.base){
+   // Simultaneous requests must all refer to the same night, including after midnight.
+   if(i!==(s.nights??0))return 'Команда уже отдохнула'
    if(!s.power)return 'Сначала проведи электричество'
    if(players.some(o=>o.hp>0&&!inside(o,h)))return 'Для сна соберите команду в доме'
    if(players.some(o=>o.hp>0&&o.food<15))return 'Перед сном поешьте'
-   s.day++;s.clock=80;s.slept=true
+   if(s.clock>=80){s.day++;renew(w)}
+   s.nights=i+1;s.clock=80;s.slept=true
    for(const b of s.beds)if(b.growth>=0)b.growth=60
    for(const o of players)if(o.hp>0){o.hp=100;o.food-=15}
-   renew(w)
    return ok('Утро · День '+s.day+' · Урожай созрел')
   }
   if(cmd==='train'&&near(p,train,38)){
@@ -239,7 +255,7 @@ const Zone=(()=>{
    }
    for(const a of group)a.notify('Сумерки · Заражённые у дома')
   }
-  for(const b of s.beds)if(b.growth>=0)b.growth=Math.min(60,b.growth+dt*(weatherId===1?2:1)*(1+b.bonus*.2))
+  for(const b of s.beds)if(b.growth>=0)b.growth=Math.min(60,b.growth+dt*growthRate(w,b))
   const exposed=[]
   for(const {p,input,notify} of group){
    const {x=0,y=0,fire=false}=input
@@ -290,6 +306,6 @@ const Zone=(()=>{
   }
   for(const {p} of group)if(p.hp<=0&&!(p.wait>0)){p.hp=0;p.wait=5}
  }
- return {size,people,train,labels,titles,costs,skills,jobs,job,initPlayer,generate,weather,climate,home,near,best,plan,nearby,action,tick}
+ return {size,people,train,labels,titles,costs,skills,jobs,job,initPlayer,generate,weather,climate,home,near,best,plan,nearby,harvestGoal,action,tick}
 })()
 if(typeof module!=='undefined')module.exports=Zone

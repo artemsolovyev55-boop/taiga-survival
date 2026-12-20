@@ -5,6 +5,7 @@ const {randomInt,randomBytes}=require('node:crypto')
 const {networkInterfaces}=require('node:os')
 const {beginChapter,chapterAction,chapterTick,chapterShelter,blocked,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan}=require('./core')
 const Zone=require('./zone')
+const editions=require('./news')
 const port=Number(process.env.PORT||3000)
 const rooms=new Map()
 // Some Android systems allow listening on Wi-Fi but hide network interfaces.
@@ -274,7 +275,8 @@ function serve(req,res){
  const url=req.url.split('?')[0]
  if(req.method==='GET'||req.method==='HEAD'){
   if(url==='/healthz')return send(200,'{"ok":true}')
-  const file=({'/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js','/zone.js':'zone.js','/yard.js':'yard.js','/yard-art.js':'yard-art.js'})[url]
+  if(url==='/news.json')return send(200,JSON.stringify(editions[0]))
+  const file=({'/news.js':'news.js','/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js','/zone.js':'zone.js','/yard.js':'yard.js','/yard-art.js':'yard-art.js'})[url]
   if(typeof file!=='string')return send(404,'{}')
   fs.readFile(path.join(__dirname,file),(err,data)=>{
    if(err)return send(404,'{}')
