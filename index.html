@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101f24">
+<title>Глухой эфир · Тайга</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:root{--gold:#ffb443;--ink:#101d20;--milk:#fff3d4;--edge:max(15px,env(safe-area-inset-left),env(safe-area-inset-right));--bottom:max(15px,env(safe-area-inset-bottom))}
+body{margin:0;overflow:hidden;background:var(--ink);color:var(--milk);font:bold clamp(12px,1.9vw,16px)/1.4 monospace}
+canvas,main,aside,nav{position:fixed;inset:0;width:100%;height:100%}
+canvas{image-rendering:pixelated}
+button{color:inherit;background:#101e21eb;font:inherit;border:2px solid #fff3d45c;padding:0 14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;letter-spacing:1px}
+button:active{transform:translateY(2px);filter:brightness(.85)}
+button.primary{color:#172126;background:var(--gold);border:0;box-shadow:inset 0 3px #ffd67b,0 4px #a24a23;clip-path:polygon(5px 0,100% 0,100% calc(100% - 1px),calc(100% - 5px) calc(100% + 4px),0 calc(100% + 4px),0 5px)}
+svg{width:22px;height:22px;fill:currentColor;flex:none}
+main{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 max(7vw,var(--edge));background:linear-gradient(90deg,#09181cce,transparent 71%)}
+#logo{position:static;width:min(46vw,76vh,540px);height:auto;margin:4vh 0 3vh}
+small{display:flex;align-items:center;gap:10px;font-size:clamp(10px,1.65vw,15px);letter-spacing:3px;color:#ffd691}
+small:before{content:'';background:var(--gold);width:25px;height:3px}
+#caption{max-width:min(48vw,480px);margin:0 0 5vh;text-shadow:0 2px 2px #142327;white-space:pre-line}
+#actions{display:flex;gap:12px}
+#go{min-width:min(32vw,290px);min-height:clamp(43px,12vh,62px)}
+#new{font-size:.85em}
+h1{font-size:clamp(22px,5vw,58px);margin:3vh 0}
+aside{background:#101f24;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:8vw;font-size:15px}
+aside svg{color:var(--gold);height:96px;width:96px}
+aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
+#hud,#quest,#buttons,#pad,#tools,#note,#help{position:absolute}
+#hud,#quest,#note,#help{background:#0d1d21e8;display:flex;gap:12px;align-items:center;padding:8px 12px;font-size:clamp(12px,1.7vw,16px);border-bottom:2px solid #ffffff25}
+#hud{left:var(--edge);top:12px}
+#hud span,#quest{display:flex;align-items:center;gap:5px}
+#hud svg,#quest svg{width:18px;height:18px}
+#buttons{top:12px;right:var(--edge);display:flex;gap:8px}
+#buttons button{padding:0 10px}
+#quest{top:54px;left:var(--edge);color:#ffd070}
+#pad{bottom:var(--bottom);left:calc(var(--edge) + 10px);width:clamp(90px,29vh,140px);aspect-ratio:1;border:2px solid #fefae47d;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#17282a88 44%,#152126a8 45%,#13242760 49%)}
+#nub{width:44%;aspect-ratio:1;border-radius:50%;background:#faf0d7b8;border:3px solid #fff8df98;pointer-events:none}
+#tools{bottom:var(--bottom);right:calc(var(--edge) + 10px);display:flex;align-items:flex-end;gap:14px}
+.round{flex-direction:column;gap:3px;width:clamp(80px,23vh,106px);aspect-ratio:1;border-radius:50%;font-size:12px;background:#102024bb;border-color:#fff8}
+.round svg{width:32px;height:32px}
+#chop,#place{border-color:var(--gold);color:#ffd572;background:#192627ee}
+#note,#help{bottom:var(--bottom);left:50%;transform:translateX(-50%);text-align:center;max-width:40%;pointer-events:none}
+#note{bottom:auto;top:17%;color:#fff3c9}
+#help{max-width:34%;font-size:12px}
+@media(max-height:360px){#logo{margin:2vh 0}#caption{margin-bottom:3vh}#help{font-size:10px;padding:4px;max-width:28%}#note{top:26%}#hud{gap:7px}#tools{gap:5px;right:var(--edge)}}
+#network{margin-top:14px;min-height:40px;color:#bdeaca;letter-spacing:1.6px}
+#radio{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#061517d9,#12202e60);padding:8px var(--edge)}
+#panel{background:#102226f7;border:2px solid #5b776d;box-shadow:0 6px #09171b;padding:clamp(10px,4vh,24px);width:min(600px,100%);max-height:100%;overflow:auto;touch-action:pan-y}
+#panel *{touch-action:pan-y}
+#panel .top,#panel .row{display:flex;align-items:center;gap:12px}
+#panel .top{justify-content:space-between}
+#panel h2{margin:0;color:#ffce70;letter-spacing:1px;font-size:clamp(18px,4.7vh,26px)}
+#panel p{font-size:clamp(12px,3.3vh,15px);color:#c1d6c9;margin:10px 0}
+#panel button{min-height:42px}
+#panel .row>*{flex:1}
+#panel .row{margin-top:12px}
+#panel input{background:#0b191c;color:#fff4d2;min-width:0;width:100%;height:43px;text-align:center;border:1px solid #608373;font:bold 16px monospace;letter-spacing:3px;user-select:text;-webkit-user-select:text}
+#panel #invite{font-size:13px;letter-spacing:0;height:32px}
+#panel a{color:#ffcb70;display:inline-block;padding:6px 0}
+#roster{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#roster span{padding:5px 8px;background:#1a3134;border-left:4px solid}
+#panel #status{color:#ffd17a}
+#status:empty{display:none}
+#channel{position:absolute;top:61px;right:var(--edge);background:#102327ec;padding:5px 10px;color:#c9efda}
+@media(max-height:350px){#network{margin-top:10px;min-height:35px}#panel .row{margin-top:7px}#panel p{margin:6px 0}#panel button{min-height:37px}#roster{margin:5px 0}#logo{width:min(43vw,65vh)}}
+#modes{display:flex;gap:8px;margin:6px 0}
+#modes button{flex:1}
+#modes .chosen,.current{background:#315447;color:#b5ffc7;border-color:#76d7a1}
+#bagPanel{position:fixed;inset:0;display:grid;place-items:center;background:#081318aa}
+#pack{background:#11252afc;padding:12px 16px;border:2px solid #63917d;width:min(600px,96vw);max-height:96vh;overflow:auto;touch-action:pan-y}
+#pack *{touch-action:pan-y}
+#pack .bar,#pack .trade{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#pack button{min-height:39px;font-size:13px;letter-spacing:0;padding:4px 10px}
+#pack .trade span{flex:1}
+#inventory{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+#inventory .trade,#inventory .wide{grid-column:1/-1}
+#materials{color:#ffd58c;margin:5px 0}
+#packMsg{color:#bdeaca;font-size:13px}
+#bag{color:#ffdc91}
+#pack button:disabled{opacity:.55}
+#modeHint{min-height:2em}
+@media(max-height:350px){#panel #modes button{min-height:32px}#panel .row{margin-top:5px}#panel p{font-size:11px}#pack button{min-height:32px}}
+@media(max-width:620px){#buttons button{font-size:11px;padding:0 6px}#buttons{gap:4px}#hud{gap:6px}}
+#radio{z-index:3;grid-template-rows:minmax(0,1fr)}
+#panel{min-width:0;max-height:100%}
+#nickname{padding:10px 0 6px}
+#panel #nick{flex:2;letter-spacing:1px}
+#panel #nick:focus{outline:2px solid #ffcb70;outline-offset:1px}
+#play:disabled{opacity:.55;cursor:default}
+#channel{min-height:36px;font-size:12px;letter-spacing:0;border-color:#76d7a1}
+#roster span{overflow-wrap:anywhere;max-width:100%}
+#status{overflow-wrap:anywhere}
+@media(max-width:480px){#nickname .row,#lobby .row{flex-direction:column;align-items:stretch}#nickname .row>*{flex:auto!important}#panel h2{font-size:17px}}
+@media(max-height:235px){#nickHint{display:none}#nickname{padding:4px 0}#nickname label{display:none}}
+</style>
+<canvas id="scene"></canvas>
+<nav hidden><button id="channel" aria-label="Комната и приглашение" hidden></button>
+ <div id="hud"></div><div id="quest"></div>
+ <div id="buttons"><button id="bag" hidden>РЮКЗАК</button><button id="build"></button><button id="pause" aria-label="Пауза"></button></div>
+ <div id="pad"><div id="nub"></div></div>
+ <div id="tools"><button id="chop" class="round"></button><button id="fire" class="round"></button><button id="place" class="round" hidden></button></div>
+ <div id="help"></div><div id="note" hidden></div>
+</nav>
+<main>
+ <small id="tag">ТАЙГА &nbsp;/&nbsp; СЕКТОР 07</small>
+ <canvas id="logo" width="172" height="49" aria-label="Глухой эфир"></canvas>
+ <h1 hidden></h1>
+ <p id="caption"></p>
+ <div id="actions"><button id="go" class="primary"></button><button id="new" hidden>НОВЫЙ МИР</button></div>
+ <button id="network">ИГРА ПО СЕТИ</button>
+</main>
+<div id="radio" hidden>
+ <section id="panel" role="dialog" aria-label="Игра по сети">
+  <div class="top"><h2 id="radioTitle">Игра по сети</h2><button id="back">НАЗАД</button></div>
+  <div id="connect">
+   <p>Выбери мир для 1–4 игроков или введи код друга.</p>
+   <div id="modes"><button class="chosen" id="survival">ВЫЖИВАНИЕ</button><button id="mission">РАДИОМАЧТА</button></div>
+   <p id="modeHint">Без финала. Строй базы, ищи еду и создавай оружие.</p>
+   <div class="row"><button id="host" class="primary">СОЗДАТЬ КОМНАТУ</button></div>
+   <div class="row"><input id="code" maxlength="6" placeholder="Код комнаты" inputmode="numeric" autocomplete="off" aria-label="Код комнаты"><button id="join">ВОЙТИ</button></div>
+  </div>
+  <form id="nickname" hidden>
+   <label for="nick">Никнейм игрока</label>
+   <p id="nickHint">До 16 символов. Русские и латинские буквы, цифры, дефис и подчёркивание.</p>
+   <div class="row"><input id="nick" placeholder="Твой никнейм" maxlength="16" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="nickHint status" enterkeyhint="go"><button id="play" class="primary" type="submit" disabled>ИГРАТЬ</button></div>
+  </form>
+  <div id="lobby" hidden>
+   <div id="roster"></div>
+   <input id="invite" readonly aria-label="Приглашение">
+   <p id="roomHint"></p>
+   <div class="row"><button id="copy">КОПИРОВАТЬ</button><button id="share" hidden>ПОДЕЛИТЬСЯ</button><button id="launch" class="primary">ВЕРНУТЬСЯ</button></div>
+  </div>
+  <p id="status" role="status"></p>
+ </section>
+</div>
+<div id="bagPanel" hidden>
+ <section id="pack">
+  <div class="bar"><button id="itemsTab">Рюкзак</button><button id="craftTab">Создание</button><button id="chestTab">Сундук</button><button style="margin-left:auto" id="closeBag">Закрыть</button></div>
+  <div id="materials"></div>
+  <div id="inventory"></div>
+  <div id="packMsg"></div>
+ </section>
+</div>
+<aside hidden>
+ <svg viewBox="0 0 64 64"><path d="M22 8h20v48H22zM16 8v48l4 4h24l4-4V8l-4-4H20zm13 42h6v3h-6z" fill-rule="evenodd"/><path d="M51 13q10 6 8 19l-4-4-3 3 8 8 8-8-3-3-2 2q0-16-12-22zM13 51Q3 45 5 32l4 4 3-3-8-8-8 8 3 3 2-2q0 16 12 22z"/></svg>
+ <h1>Переверните смартфон</h1>
+ <p>Для игры держите телефон горизонтально. Если экран не поворачивается, включите автоповорот в настройках телефона.</p>
+ <button class="primary" id="rotate">ПОВЕРНУТЬ ЭКРАН</button>
+</aside>
+<script src="core.js"></script>
+<script>
+'use strict'
+const $=s=>document.querySelector(s),c=$('#scene'),g=c.getContext('2d')
+const paths={
+ play:'M5 2L22 12 5 22Z', pause:'M5 3h5v18H5zM14 3h5v18h-5z',
+ heart:'M2 5h3V3h5v2h4V3h5v2h3v9h-3v3h-3v3h-3v2h-2v-2H8v-3H5v-3H2z',
+ food:'M2 17l3-3 2 2-3 3v3H1v-5zM5 11l7-8h7v2h3v7l-8 7H9l-4-4z',
+ ammo:'M4 17V6l3-5 3 5v11zm0 2h6v3H4zm10-2V6l3-5 3 5v11zm0 2h6v3h-6z',
+ wood:'M2 13l12-10h5l4 4v5L11 22H6L2 18zm3 1v3l3 3h2v-4l-3-2z',
+ battery:'M7 4h3V1h4v3h3v19H7zm6 2-5 9h4l-1 6 5-10h-4z',
+ house:'M1 11L12 1l11 10-2 2-2-2v11h-5v-8h-4v8H5V11l-2 2z',
+ axe:'M2 20 15 7l3 3L5 23zM8 3l8-2 7 7-2 6-7-7-4 1z',
+ aim:'M11 0h2v4a8 8 0 0 1 7 7h4v2h-4a8 8 0 0 1-7 7v4h-2v-4a8 8 0 0 1-7-7H0v-2h4a8 8 0 0 1 7-7zm1 6a6 6 0 1 0 .01 0M10 10h4v4h-4z'
+}
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+paths[k]+'"/></svg>'
+$('#pause').innerHTML=icon('pause')
+$('#chop').innerHTML=icon('axe')+'РУБИТЬ'
+$('#place').innerHTML=icon('house')+'СТРОИТЬ'
+const stats=['heart','food','ammo','wood']
+$('#hud').innerHTML=stats.map((k,i)=>'<span title="'+['Здоровье','Сытость','Патроны','Древесина'][i]+'"><i style="display:flex;color:'+['#ff7566','#badd81','#ffe39c','#d9a072'][i]+'">'+icon(k)+'</i><b></b></span>').join('')
+const counters=document.querySelectorAll('#hud b')
+function rect(x,y,w,h,color,ctx=g){
+ ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))
+}
+function line(x,y,u,v,col){
+ let steps=Math.max(Math.abs(x-u),Math.abs(y-v),1)
+ for(let i=0;i<=steps;i++)rect(x+(u-x)*i/steps,y+(v-y)*i/steps,1,1,col)
+}
+function logo(){
+ const ctx=$('#logo').getContext('2d')
+ const font=[[31,16,16,16,16,16,16],[15,9,9,9,9,9,25],[17,17,17,15,1,1,30],[17,17,10,4,10,17,17],[14,17,17,17,17,17,14],[10,4,17,19,21,25,17],[30,1,1,15,1,1,30],[4,31,21,21,21,31,4],[17,17,19,21,25,17,17],[30,17,17,30,16,16,16]]
+ for(let pass=0;pass<2;pass++)font.forEach((rows,i)=>rows.forEach((bits,y)=>{
+  for(let j=0;j<5;j++)if(bits&(16>>j)){
+   let s=i<6?4:2
+   rect(i<6?i*29+j*s:(i-6)*14+j*s, (i<6?0:34)+y*s+(pass?0:1),s,s,pass?(i<6?'#fff3cf':'#ffb03b'):'#6d3520',ctx)
+  }
+ }))
+ for(let i=0;i<42;i++){
+  let h=2+Math.floor(Math.abs(Math.cos(i*1.8))*(1+12*Math.exp(-((i-19)**2)/35)))
+  rect(62+i*2.6,41-h/2,1,h,'#ffb03b',ctx)
+ }
+}
+logo()
+function pine(x,y,s,dark,mid,light){
+ rect(x-s*.09,y-s*.5,s*.18,s*.5,dark)
+ for(let i=0;i<4;i++){
+  let w=s*(.38-i*.058),bottom=y-s*(.11+i*.18)
+  for(let row=0;row<6;row++){
+   let a=w*(1-row*.145)
+   rect(x-a,bottom-row*s*.066,2*a+1,Math.ceil(s*.068),dark)
+   if(row>0)rect(x-a,bottom-row*s*.066,a*.98,Math.ceil(s*.068),mid)
+   if(row===3||row===5)rect(x-a,bottom-row*s*.066,a*.6+1,Math.ceil(s*.068),light)
+  }
+ }
+}
+function mast(x,y,h,t){
+ let steel='#1f3031'
+ for(let i=0;i<10;i++){
+  let w=(11-i)*h*.009,a=y-h*i/10,b=a-h/10
+  for(let side of [-1,1]){
+   line(x+side*w,a,x+side*(w-h*.009),b,steel)
+   line(x+side*w,a,x-side*(w-h*.009),b,steel)
+  }
+  rect(x-w,a,2*w+1,1,steel)
+ }
+ rect(x,y-h*1.2,1,h*.26,steel)
+ rect(x-h*.07,y-h*.92,h*.14,2,steel)
+ for(let i of [-1,1])rect(x+i*h*.07,y-h,1,h*.14,steel)
+ rect(x-1,y-h*1.2,3,3,Math.sin(t*4)>0?'#ff3e28':'#872c28')
+}
+function panorama(t){
+ let w=c.width,h=c.height,r=random(841),sun=w*.65
+ const sky=g.createLinearGradient(0,0,0,h*.72)
+ ;['#304867','#99617a','#f48757','#ffc360','#ffdf84'].forEach((col,i)=>sky.addColorStop(i/4,col))
+ rect(0,0,w,h,sky)
+ for(let y=-23;y<=23;y++){
+  let a=Math.round(Math.sqrt(529-y*y))
+  rect(sun-a,h*.4+y,2*a+1,1,'#ffec9a')
+ }
+ for(let i=0;i<55;i++){
+  let x=r()*w,y=r()*h*.46
+  rect(x,y,10+r()*50,1+r()*2,'#ffd9a538')
+ }
+ for(let k=0;k<3;k++){
+  let col=['#b76455','#744355','#373949'][k]
+  for(let x=0;x<w;x++){
+   let y=h*(.51+k*.085)+Math.sin(x*.03+k*3)*9+Math.cos(x*.054+k)*5+r()*3
+   rect(x,y,1,h,col)
+   if(k>0&&x%3===0)pine(x,y,3+r()*8,col,col,col)
+  }
+ }
+ let X=Math.round(w*.79),Y=Math.round(h*.79)
+ mast(X+16,Y-17,h*.49,t)
+ for(let i=0;i<2;i++){
+  let color=i?'#0c1d24':'#1a3039'
+  for(let x=0;x<w;x+=4){
+   let y=h*(i?.86:.77)+Math.sin(x*.028)*4
+   rect(x,y,5,h,color)
+   let edge=Math.max(0,Math.abs(x/w-.7)-.16)
+   pine(x,y,(12+r()*21)*(1+edge*8),color,color,color)
+  }
+ }
+ for(let i=0;i<7;i++){
+  let u=(t*5+i*4)%28
+  rect(X-17-u*.5+Math.sin(u*.32)*2,Y-33-u,3+u*.3,4,'#ffe5af35')
+ }
+ rect(X-16,Y-33,5,16,'#19252c')
+ rect(X-24,Y-17,48,18,'#422a2c')
+ for(let j=0;j<6;j++)rect(X-24,Y-j*3,48,1,'#261e28')
+ for(let j=0;j<14;j++)rect(X-30+j,Y-16-j,60-2*j,1,j===13?'#ec9e58':'#101d27')
+ for(let i of [-17,9]){
+  rect(X+i,Y-12,9,8,'#ffb035')
+  rect(X+i+4,Y-12,1,8,'#682c23');rect(X+i,Y-9,9,1,'#682c23')
+ }
+ rect(X-4,Y-12,8,14,'#110f19')
+ for(let i=0;i<20;i++)rect(X-6-i*2,Y+2+i*2,12+i,2,'#c3744230')
+ for(let i=0;i<9;i++)pine(w-r()*w*.125,h*.94+r()*17,45+r()*h*.66,'#091920','#0d2329','#233339')
+ for(let i=0;i<14;i++)rect(w*.57+r()*w*.39+Math.sin(t+i)*4,h*.8+r()*h*.18+Math.cos(t+i)*2,1,1,'#ffb744')
+}
+const terrain=document.createElement('canvas')
+terrain.width=terrain.height=size
+let net=null,others=[],solo=null
+let world,p,active=false,planning=false,portrait=false,saveOK=true
+let fireTap=false,dx=0,dy=0,joy=null,shot=null,keys={},notice=0,flash=0,target=null,hurt=0
+const saveKey='taiga-world-v3'
+function save(){
+ if(!world||net)return
+ try{localStorage.setItem(saveKey,JSON.stringify(world));saveOK=true}catch{saveOK=false}
+}
+function paintGround(){
+ let ctx=terrain.getContext('2d'),r=random(world.seed)
+ const tile=(x,y,w,h,col)=>rect(x,y,w,h,col,ctx)
+ tile(0,0,size,size,'#6e8849')
+ for(let i=0;i<2000;i++){
+  let x=r()*size,y=r()*size,a=8+r()*55
+  let col=r()<.5?'#5c793e':'#79934f'
+  for(let j=0;j<5;j++)tile(x-r()*a*.5,y+j*6,a,6,col)
+ }
+ for(let i=0;i<48000;i++){
+  let x=r()*size,y=r()*size
+  tile(x,y,1+r()*4,1+r(),['#517040','#859f52','#658042','#92a850'][i%4])
+  if(i%27===0){tile(x,y,1,3,'#485e38');tile(x+2,y-1,1,3,'#485e38');tile(x,y,1,1,'#ffdb78')}
+ }
+ for(let a of world.roads){
+  for(let side of [0,1]){
+   function strip(x,y,w,h,col){side?tile(y,x,h,w,col):tile(x,y,w,h,col)}
+   for(let i=0;i<size;i+=4)strip(a-17-r()*4,i,36+r()*4,4,'#a89965')
+   strip(a-15,0,30,size,'#827961')
+   for(let j of [-9,7])strip(a+j,0,3,size,'#958666')
+   for(let i=0;i<1300;i++)strip(a-15+r()*29,r()*size,1+r(),2+r()*4,'#b3a078')
+  }
+ }
+ for(let h of world.houses)if(!h.base){
+  tile(h.x-7,h.y+29,14,h.road-h.y-29,'#ae9663')
+  for(let i=0;i<35;i++)tile(h.x-8+r()*16,h.y+30+r()*(h.road-h.y-30),2,1,'#d0b779')
+ }
+}
+function createWorld(){
+ world=generateWorld(crypto.getRandomValues(new Uint32Array(1))[0])
+ p=world.p;paintGround();save()
+}
+function blueprint(){
+ let plan=makePlan(world,p)
+ if(net&&others.some(o=>inside(o,plan.h,5)))plan.blocked=true
+ return plan
+}
+function room(){return world.houses.find(h=>inside(p,h))}
+function nearest(list){return list.reduce((a,b)=>!a||dist(p,b)<dist(p,a)?b:a,null)}
+function nearbyTree(){
+ if(room())return
+ let tree=nearest(world.trees.filter(t=>!t.cut&&!t.removed&&Math.abs(t.x-p.x)<24&&Math.abs(t.y-p.y)<24))
+ return tree&&dist(tree,p)<24?tree:null
+}
+function say(s,seconds=1.75){$('#note').textContent=s;notice=seconds}
+function chop(){
+ if(!active||planning)return
+ if(net)return queueAction('chop')
+ let tree=nearbyTree()
+ if(!tree){say('Подойди к дереву');return}
+ tree.cut=true;p.wood+=2
+ say('+2 древесины · Всего '+p.wood);save()
+}
+function build(){
+ if(!active)return
+ if(planning){planning=false;return}
+ if(room()){say('Сначала выйди из дома');return}
+ if(p.wood<6){say('Нужно 6 древесины. Сруби 3 дерева.',2.6);return}
+ planning=true;shot=null;notice=0
+}
+function place(){
+ if(!active||!planning)return
+ const {h,blocked}=blueprint()
+ if(blocked){say('Нужно свободное место');return}
+ if(p.wood<6)return
+ if(net){planning=false;return queueAction('place')}
+ p.wood-=6
+ world.trees=world.trees.filter(t=>!inside(t,h,11))
+ world.houses.push(h);planning=false
+ say('База готова! Зелёный домик укажет путь назад.',4);save()
+}
+function tick(dt){
+ world.time+=dt;notice-=dt;flash-=dt;hurt-=dt;p.cd-=dt
+ let x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ let y=dy+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp))
+ let speed=dt*61/Math.max(1,Math.hypot(x,y))
+ if(x)p.face=Math.sign(x)
+ move(world,p,x*speed,y*speed)
+ const home=room()
+ if(home){
+  planning=false
+  if(home.base&&p.food>0)p.hp=Math.min(100,p.hp+dt*6)
+  for(let item of home.loot)if(dist(item,p)<11){
+   if(item.k===0)p.n++
+   if(item.k===1)p.ammo+=8
+   if(item.k===2)p.food=Math.min(100,p.food+45)
+   if(item.k===3)p.hp=Math.min(100,p.hp+35)
+   home.loot=home.loot.filter(i=>i!==item)
+   say(['Батарея · '+p.n+' / 3','+8 патронов','Консервы · Сытость '+Math.ceil(p.food),'Аптечка · Здоровье '+Math.ceil(p.hp)][item.k])
+   save()
+  }
+ }
+ p.food=Math.max(0,p.food-dt*.72)
+ if(!p.food)p.hp-=dt*2
+ for(let z of world.z){
+  z.cd-=dt
+  if(home)continue
+  let d=dist(z,p)
+  if(d<97&&d>8)move(world,z,(p.x-z.x)/d*dt*21,(p.y-z.y)/d*dt*21,true)
+  if(d<10&&z.cd<=0){p.hp-=10;z.cd=1;hurt=.22}
+ }
+ if(!home&&!planning&&(fireTap||shot!==null||keys.Space)&&p.cd<=0){
+  let z=nearest(world.z.filter(o=>dist(o,p)<102&&clearShot(world,p,o)))
+  if(z&&(p.ammo||dist(z,p)<18)){
+   let melee=dist(z,p)<18
+   if(!melee)p.ammo--
+   p.face=Math.sign(z.x-p.x)||1;p.cd=melee?.45:.24;flash=.1;target={...z}
+   if(--z.hp<=0)world.z=world.z.filter(o=>o!==z)
+  }
+ }
+ fireTap=false
+ if(p.hp<=0)finish('Связь потеряна')
+ else if(p.n===3&&dist(p,world.tower)<17)finish('Сигнал принят!')
+}
+function loot(o){
+ let {x,y,k}=o
+ rect(x-6,y-3,13,7,'#322b28')
+ if(k===4){
+  rect(x-5,y-3,10,6,'#78929d');rect(x-6,y-4,9,2,'#d7e3e1');rect(x-3,y-7,7,3,'#a5bac1');return
+ }
+ if(k===5){
+  rect(x-6,y-8,12,12,'#8ee1ff');rect(x-5,y-7,10,10,'#2761ad')
+  rect(x-4,y-4,8,2,'white');rect(x-2,y-2,2,2,'white');return
+ }
+ if(k===0){
+  rect(x-5,y-7,10,11,'#ffb838');rect(x-2,y-9,4,2,'#ffed93')
+  rect(x-3,y-3,6,2,'#493126');rect(x-1,y-5,2,6,'#493126')
+ }else if(k===1){
+  for(let i=-1;i<=1;i++){rect(x+3*i-1,y-5,2,8,'#e99e38');rect(x+3*i-1,y-6,2,3,'#ffec9b')}
+ }else if(k===2){
+  rect(x-5,y-6,10,10,'#c9ddcd');rect(x-5,y-4,10,6,'#509a62');rect(x-3,y-3,5,4,'#e5e483')
+ }else{
+  rect(x-6,y-6,13,10,'#c8503c');rect(x-1,y-5,3,8,'ivory');rect(x-4,y-2,9,2,'ivory')
+ }
+}
+function house(h,open){
+ let {x,y}=h
+ const roof=[['#893e31','#b95438','#e88650'],['#374959','#556978','#819195'],['#796045','#af8251','#d8a35d'],['#215a55','#297a68','#67ae86']][h.roof]
+ rect(x-41,y-30,87,64,'#24302bc0')
+ rect(x-40,y-30,80,60,'#3c3029')
+ if(open){
+  for(let i=0;i<13;i++){
+   rect(x-36,y-26+i*4,72,4,i%2?'#a57a52':'#b18a61')
+   rect(x-33+(17*i)%59,y-26+i*4,1,4,'#876044')
+  }
+  rect(x-10,y+25,20,7,'#cca372')
+  rect(x-36,y-26,72,3,'#644535')
+  rect(x-14,y-8,28,21,h.base?'#31665b':'#8c4434')
+  rect(x-12,y-6,24,17,'#d7985d')
+  rect(x-11,y-5,22,15,h.base?'#386957':'#a45137')
+  rect(x-9,y-22,18,8,'#493a2e');rect(x-8,y-24,16,7,'#68493a')
+  rect(x-6,y-22,5,3,'#ead6a4')
+  if(h.base){
+   rect(x-33,y-20,14,26,'#583b29');rect(x-32,y-19,12,22,'#54776c');rect(x-31,y-18,10,6,'#fff2c2')
+   rect(x+19,y-22,12,14,'#323231');rect(x+21,y-15,8,5,'#ff8530');rect(x+23,y-13,4,3,'#ffe075')
+  }
+  if(h.chest){
+   rect(x+12,y+7,17,12,'#452d23');rect(x+13,y+8,15,4,'#ffb549');rect(x+13,y+13,15,5,'#aa632b');rect(x+19,y+11,3,4,'#ffe091')
+  }
+  for(let item of h.loot)loot(item)
+ }else{
+  for(let i=0;i<6;i++)rect(x-39,y+6+i*4,78,3,i%2?'#815037':'#975d3e')
+  for(let a of [-25,25]){
+   rect(x+a-8,y+12,16,13,'#442d26')
+   rect(x+a-6,y+13,12,10,h.base?'#ffbf48':'#8bc2c1')
+   rect(x+a-1,y+13,2,10,'#413331');rect(x+a-6,y+17,12,2,'#413331')
+   rect(x+a-9,y+24,18,2,'#d39b66')
+  }
+  rect(x-10,y+10,20,21,'#221e20');rect(x-10,y+10,5,20,'#5f372c')
+  rect(x-44,y-35,88,44,'#432c2b')
+  for(let i=0;i<11;i++){
+   rect(x-43,y-35+i*4,86,3,i<5?roof[2]:roof[1])
+   rect(x-43,y-32+i*4,86,1,roof[0])
+   for(let j=0;j<4;j++)rect(x-42+j*21+i%2*10,y-35+i*4,1,3,roof[0])
+  }
+  rect(x-45,y-17,90,3,roof[0]);rect(x-45,y-18,90,1,roof[2])
+  rect(x+21,y-42,9,18,'#674139');rect(x+19,y-44,13,5,'#473432')
+  if(h.base){
+   rect(x-24,y-55,2,31,'#412f28');rect(x-22,y-55,16,11,'#1c5e51')
+   rect(x-16,y-53,3,7,'white');rect(x-18,y-51,7,3,'white')
+  }
+ }
+ rect(x-11,y+30,22,3,'#714932')
+ rect(x-11,y+33,22,2,'#c39868')
+ for(let j=0;j<3;j++)rect(x-2*j-1,y+35+j*2,4*j+2,2,h.base?'#7bffb5':'#ffce60')
+}
+function person(o,hero){
+ let {x,y}=o
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(hero?o.face:p.x<x?-1:1,1)
+ rect(-7,-2,14,4,'#202a27aa')
+ let step=(hero?dx||dy||Object.keys(keys).length:dist(p,o)<97)&&Math.sin(world.time*15)>0?2:0
+ rect(-4,-5,3,6-step,'#242630');rect(1,-5,3,4+step,'#242630')
+ rect(-5,-12,10,9,'#29282c');rect(-4,-11,8,6,hero?(o.tint||'#f68c32'):'#97433c')
+ rect(-4,-17,9,7,hero?'#f1bc86':'#b2c37c')
+ rect(-5,-19,10,4,hero?'#273841':'#465739');rect(2,-14,2,2,hero?'#221e1e':'#ac291f')
+ if(hero){
+  rect(-5,-18,10,2,'#547175');rect(-7,-11,4,7,'#614734')
+  rect(-1,-9,11,3,'#302b29');rect(2,-9,3,3,'#f5bb7b');rect(8,-9,o.rifle?10:5,2,'#1a2726')
+ }else rect(3,-9,5,3,'#99a864')
+ g.restore()
+}
+function drawTree(t){
+ let {x,y,s}=t
+ if(t.cut){rect(x-4,y-3,9,5,'#70422b');rect(x-4,y-4,9,3,'#cc9a5c');return}
+ if(Math.abs(x-p.x)<14&&y>p.y-2&&y-p.y<s+12)g.globalAlpha=.4
+ rect(x-9,y-2,21,5,'#263f3270')
+ if(t.kind===2){
+  rect(x-2,y-18,5,19,'#573723')
+  rect(x-11,y-23,22,16,'#304d32');rect(x-13,y-22,25,11,'#4e712f');rect(x-9,y-29,16,18,'#749237')
+  rect(x-6,y-31,10,5,'#a8b34e');rect(x-11,y-24,6,6,'#96ac40');rect(x+4,y-19,6,4,'#829b37')
+ }else pine(x,y,s,'#183e35',t.kind?'#336645':'#286054',t.kind?'#659145':'#458667')
+ g.globalAlpha=1
+}
+function draw(t){
+ let a=c.width>>1,b=c.height>>1,home=room()
+ g.save();g.translate(a-Math.round(p.x),b-Math.round(p.y))
+ rect(p.x-a-2,p.y-b-2,c.width+4,c.height+4,'#244553')
+ g.drawImage(terrain,0,0)
+ let visible=o=>Math.abs(p.x-o.x)<a+55&&Math.abs(p.y-o.y)<b+60
+ for(let tree of world.trees)if(!tree.removed&&visible(tree))drawTree(tree)
+ for(let h of world.houses)if(visible(h))house(h,h===home)
+ mast(world.tower.x,world.tower.y,65,t)
+ let plan
+ if(planning){
+  plan=blueprint()
+  let {x,y}=plan.h
+  g.globalAlpha=.62;house(plan.h,false);g.globalAlpha=1
+  g.strokeStyle=plan.blocked?'#ff5340':'#97ff9c';g.lineWidth=2;g.strokeRect(x-41,y-36,82,69)
+ }
+ for(let z of world.z)if(visible(z))person(z,false)
+ if(net)drawTeam(a,b)
+ if(!net||p.hp>0)person(p,true)
+ if(flash>0){
+  line(p.x,p.y-8,target.x,target.y-9,'#ffeb99')
+  rect(target.x-2,target.y-10,5,5,'#ff7041')
+ }
+ g.restore()
+ if(hurt>0){g.strokeStyle='#ff473099';g.lineWidth=8;g.strokeRect(0,0,c.width,c.height)}
+ let dest=nearest(world.houses.filter(h=>h.loot.some(i=>i.k===0)))||world.tower
+ let point=home?home.loot.find(i=>!i.k)||{x:home.x,y:home.y+39}:dest.loot?{x:dest.x,y:dest.y+33}:dest
+ if(!endless()&&!planning&&dist(p,point)>12){
+  g.save();g.translate(a,b-6);g.rotate(Math.atan2(point.y-p.y,point.x-p.x))
+  g.fillStyle='#ffcf49';g.strokeStyle='#543c21';g.lineWidth=1;g.beginPath();g.moveTo(29,0);g.lineTo(20,-5);g.lineTo(22,0);g.lineTo(20,5);g.closePath();g.fill();g.stroke();g.restore()
+ }
+ const base=nearest(world.houses.filter(h=>h.base))
+ if(!planning&&!home&&base&&dist(base,p)>70){
+  let angle=Math.atan2(base.y+30-p.y,base.x-p.x)
+  let x=a+Math.round(43*Math.cos(angle)),y=b+Math.round(43*Math.sin(angle))
+  rect(x-6,y-6,13,13,'#133b34')
+  for(let i=0;i<5;i++)rect(x-i,y-5+i,2*i+1,1,'#84f9b4')
+  rect(x-3,y,7,4,'#84f9b4');rect(x-1,y+1,3,3,'#133b34')
+ }
+ let tree=nearbyTree()
+ if(tree&&!planning){
+  for(let i=0;i<3;i++)rect(a+tree.x-p.x-4+2*i,b+tree.y-p.y+5+i*2,9-i*4,2,'#dfefaa')
+ }
+ updateHUD(home,tree,plan,point)
+}
+function html(sel,value){let el=$(sel);if(el.dataset.value!==value){el.innerHTML=value;el.dataset.value=value}}
+function updateHUD(home,tree,plan,point){
+ ;[p.hp,p.food,p.ammo,p.wood].forEach((v,i)=>{let n=String(Math.ceil(v));if(counters[i].textContent!==n)counters[i].textContent=n})
+ let aim=home?(point.k===0?'Батарея':'Выход'):p.n===3?'Мачта':'Дом'
+ html('#quest',endless()?'День '+net.data.day+' · '+(p.rifle?'Карабин':'Пистолет'):icon('battery')+p.n+'/3 · '+aim+' '+Math.ceil(dist(p,point)/5)+' м')
+ html('#build',planning?'ОТМЕНА':icon('house')+'БАЗА')
+ html('#fire',icon('aim')+(p.ammo?'ОГОНЬ':'НОЖ'))
+ $('#fire').hidden=planning||!!home
+ $('#chop').hidden=planning||!tree
+ $('#place').hidden=!planning
+ $('#note').hidden=notice<=0
+ if(endless()&&!$('#bagPanel').hidden)renderPack()
+ let hint=planning?(plan.blocked?'Занято. Перейди на свободное место':'Выбери место джойстиком · 6 брёвен'):
+ home?(home.base&&endless()?'База · Рюкзак → Сундук':home.base?(p.food?'База · Лечение +6 в сек.':'Для лечения нужна еда'):home.loot.length?'Подойди к припасам':'Дом обыскан'):
+ world.houses.some(h=>Math.hypot(p.x-h.x,p.y-h.y-32)<25)?'Иди вверх через дверь':
+ tree?'Рубка · +2 древесины':world.time<8?'Слева движение · Справа огонь':''
+ $('#help').hidden=!hint;html('#help',hint)
+}
+function release(){
+ fireTap=false;joy=shot=null;keys={};dx=dy=0;$('#nub').style.transform=''
+}
+function resize(){
+ let was=portrait
+ portrait=innerWidth<innerHeight
+ $('aside').hidden=!portrait
+ if(portrait&&!was){release();save()}
+ const scale=clip(innerHeight/(active?173:185),1.55,4)
+ c.width=Math.round(innerWidth/scale);c.height=Math.round(innerHeight/scale)
+}
+async function landscape(){
+ if(!matchMedia('(pointer:coarse)').matches&&!portrait)return
+ try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.()}catch{}
+ try{await screen.orientation.lock('landscape')}catch{
+  if(portrait)$('#rotate').textContent='ПОВЕРНИТЕ ТЕЛЕФОН ВРУЧНУЮ'
+ }
+}
+function menu(title='',text='',label='НАЧАТЬ ВЫЛАЗКУ'){
+ active=false;planning=false;release();resize()
+ $('nav').hidden=true;$('main').hidden=false
+ $('#logo').hidden=!!title;$('h1').hidden=!title;$('h1').textContent=title
+ $('#caption').textContent=text||'Найди в домах три батареи и запусти радиомачту. Руби деревья, чтобы построить базу.'
+ $('#go').innerHTML=icon('play')+label
+ $('#new').hidden=!world
+ $('#tag').textContent=world?'ТАЙГА / СЕКТОР '+String(world.seed%100).padStart(2,'0'):'ТАЙГА / СЕКТОР 07'
+}
+function start(){
+ landscape()
+ if(!world)createWorld()
+ active=true;release();resize()
+ $('nav').hidden=false;$('main').hidden=true
+ if(!saveOK)say('Хранилище недоступно. Игра без сохранений.',4)
+}
+function pause(){
+ if(!active)return
+ if(net)return showRoom()
+ save()
+ menu('Пауза','Батареи '+p.n+'/3 · Древесина '+p.wood+' / 6 для базы.\n'+(saveOK?'Мир сохранён в этом браузере.':'Сохранение недоступно.'),'ПРОДОЛЖИТЬ')
+}
+function finish(title){
+ let result='Батареи '+p.n+'/3 · Баз '+world.houses.filter(h=>h.base).length+' · Время '+Math.floor(world.time)+' с'
+ world=null;notice=flash=hurt=0
+ try{localStorage.removeItem(saveKey)}catch{}
+ menu(title,result,'НОВЫЙ МИР')
+}
+$('#go').onclick=start
+$('#new').onclick=()=>{
+ if(!confirm('Сгенерировать новый мир? Текущая база и прогресс будут потеряны.'))return
+ world=null;notice=flash=hurt=0;start()
+}
+$('#pause').onclick=pause;$('#rotate').onclick=landscape
+$('#build').onclick=build;$('#chop').onclick=chop;$('#place').onclick=place
+function steer(e){
+ if(e.pointerId!==joy)return
+ let b=$('#pad').getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2
+ let limit=b.width*.3,m=Math.max(limit,Math.hypot(x,y))
+ dx=x/m;dy=y/m
+ $('#nub').style.transform='translate('+dx*limit+'px,'+dy*limit+'px)'
+}
+$('#pad').onpointerdown=e=>{
+ if(joy!==null)return
+ joy=e.pointerId;e.currentTarget.setPointerCapture(joy);steer(e)
+}
+$('#pad').onpointermove=steer
+$('#fire').onpointerdown=e=>{
+ fireTap=true;shot=e.pointerId;e.currentTarget.setPointerCapture(shot)
+}
+window.onpointerup=window.onpointercancel=e=>{
+ if(e.pointerId===joy){joy=null;dx=dy=0;$('#nub').style.transform=''}
+ if(e.pointerId===shot)shot=null
+}
+window.onkeydown=e=>{
+ if(!active||portrait)return
+ if(!$('#bagPanel').hidden){if(e.code==='Escape')closeBag();return}
+ keys[e.code]=1
+ if(e.code==='Space')e.preventDefault()
+ if(e.repeat)return
+ if(e.code==='KeyE')planning?place():chop()
+ if(e.code==='KeyB')build()
+ if(e.code==='Escape')planning?build():pause()
+}
+window.onkeyup=e=>delete keys[e.code]
+window.onresize=resize;window.onblur=()=>net?release():pause()
+document.onvisibilitychange=()=>{if(document.hidden)pause()}
+window.onpagehide=save
+window.oncontextmenu=e=>e.preventDefault()
+setInterval(()=>{if(active&&!portrait)save()},5000)
+try{
+ world=JSON.parse(localStorage.getItem(saveKey))
+ if(world){p=world.p;paintGround()}
+}catch{world=null}
+menu('',world?'Батареи '+p.n+'/3 · Древесина '+p.wood+' · Баз '+world.houses.filter(h=>h.base).length:'',world?'ПРОДОЛЖИТЬ':'НАЧАТЬ ВЫЛАЗКУ')
+let last=0,lastSky=-100
+function frame(t){
+ if(!portrait){
+  if(active){
+   const dt=Math.min(.05,(t-last)/1000)
+   if(net)networkFrame(dt)
+   else tick(dt)
+   if(active)draw(t/1000)
+  }
+  if(!active&&t-lastSky>80){panorama(t/1000);lastSky=t}
+ }
+ last=t;requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+<script src="coop.js"></script>
+</html>

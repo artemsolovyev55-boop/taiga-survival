@@ -1,0 +1,12 @@
+{
+  "name": "taiga-coop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Глухой эфир · Выживание в тайге для 1–4 игроков",
+  "engines": { "node": ">=22 <25" },
+  "scripts": {
+    "build": "node --check server.js && node --check core.js && node --check coop.js",
+    "start": "node server.js",
+    "test": "node test.mjs"
+  }
+}
