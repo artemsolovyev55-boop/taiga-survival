@@ -30,4 +30,18 @@ await assert.rejects(publish(env,async(url,params)=>{
  return fake(url,params)
 },noop),/^Error: Нет подтверждения от Telegram/)
 assert.equal(sent,1)
+const manual={...env,RELEASE_TAG:'',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REF:'refs/heads/main',DEV_NEWS:'Тестируем Ренегатов.'}
+calls.length=0
+for(const invalid of [{RELEASE_TAG:env.RELEASE_TAG},{GITHUB_EVENT_NAME:'release'},{GITHUB_REF:'refs/heads/dev'},{DEV_NEWS:'  '},{DEV_NEWS:'a'.repeat(4096)}]){
+ await assert.rejects(publish({...manual,...invalid},fake,noop))
+}
+assert.equal(calls.length,0)
+const receipt=await publish(manual,async(url,params)=>{
+ await fake(url,params)
+ return {ok:true,json:async()=>({ok:true,result:{message_id:123}})}
+},noop)
+assert.equal(calls.length,1)
+assert.equal(calls[0].params.method,'POST')
+assert.equal(JSON.parse(calls[0].params.body).text,'Глухой эфир · Дневник разработки\n\nТестируем Ренегатов.')
+assert.match(receipt,/№ 123/)
 console.log('Готовность Render и анонс проверены с имитацией API. Сообщения не отправлялись.')
