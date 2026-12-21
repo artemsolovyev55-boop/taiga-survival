@@ -45,4 +45,24 @@ assert.equal(calls.length,1)
 assert.equal(calls[0].params.method,'POST')
 assert.equal(JSON.parse(calls[0].params.body).text,'Глухой эфир · Дневник разработки\n\nТестируем Ренегатов.')
 assert.match(receipt,/№ 123/)
+const edit={...manual,DEV_NEWS:'/release-photo v'+patch.version+' 7 /9j/2Q=='}
+calls.length=0
+for(const bad of ['',' v0 7 /9j/2Q==',' v'+patch.version+' 0 /9j/2Q==',' v'+patch.version+' 7 YWJj']){
+ await assert.rejects(publish({...edit,DEV_NEWS:'/release-photo'+bad},fake))
+}
+assert.equal(calls.length,0)
+const updated=await publish(edit,async(url,params)=>{
+ await fake(url,params)
+ return {ok:true,json:async()=>({ok:true,result:{message_id:7,caption:announcement(),photo:[{}]}})}
+})
+assert.match(updated,/№ 7/)
+assert.equal(calls.length,1)
+assert.ok(calls[0].url.endsWith('/editMessageMedia'))
+const form=calls[0].params.body
+assert.equal(form.get('message_id'),'7')
+assert.equal(form.get('chat_id'),env.TELEGRAM_CHAT_ID)
+assert.equal(form.get('cover').type,'image/jpeg')
+assert.deepEqual(JSON.parse(form.get('media')),{type:'photo',media:'attach://cover',caption:announcement()})
+await assert.rejects(publish(edit,fake),/не подтвердил/)
+await assert.rejects(publish(edit,async url=>{throw Error(url)}),/^Error: Не удалось подтвердить редактирование в Telegram\.$/)
 console.log('Готовность Render и анонс проверены с имитацией API. Сообщения не отправлялись.')

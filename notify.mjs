@@ -20,6 +20,7 @@ export async function publish(env,request=fetch,wait=delay){
  if(env.DEV_NEWS){
   if(env.GITHUB_EVENT_NAME!=='workflow_dispatch'||env.GITHUB_REF!=='refs/heads/main'||tag)
    throw Error('Дневник публикуется только вручную из main.')
+  if(news.startsWith('/release-photo'))return editPhoto(request,token,chat,news)
   const text='Глухой эфир · Дневник разработки\n\n'+news
   if(!news||text.length>4096)throw Error('Проверьте длину новости.')
   return send(request,token,chat,text)
@@ -35,6 +36,38 @@ export async function publish(env,request=fetch,wait=delay){
  }
  if(!live)throw Error('Render ещё не подтвердил новую версию. Анонс отменён.')
  return send(request,token,chat,announcement())
+}
+
+// Manual dispatch only. A malformed edit must never turn into a new post.
+async function editPhoto(request,token,chat,command){
+ const [,version,id,jpeg]=/^\/release-photo (\S+) ([1-9]\d{0,9}) ([A-Za-z0-9+/]+={0,2})$/.exec(command)||[]
+ if(version!=='v'+patch.version||Number(id)>2147483647)throw Error('Проверьте версию и номер сообщения.')
+ const caption=announcement()
+ if(caption.length>1024)throw Error('Анонс не помещается в подпись к фото.')
+ const file=Buffer.from(jpeg,'base64')
+ if(file.toString('base64')!==jpeg||file[0]!==255||file[1]!==216||file.at(-2)!==255||file.at(-1)!==217)
+  throw Error('Нужен JPEG в формате base64.')
+ const body=new FormData()
+ body.set('chat_id',chat)
+ body.set('message_id',id)
+ body.set('media',JSON.stringify({type:'photo',media:'attach://cover',caption}))
+ body.set('cover',new Blob([file],{type:'image/jpeg'}),'cover.jpg')
+ let data
+ try{
+  const res=await request('https://api.telegram.org/bot'+token+'/editMessageMedia',{
+   method:'POST',body,redirect:'error',signal:AbortSignal.timeout(30000)
+  })
+  data=await res.json()
+ }catch{throw Error('Не удалось подтвердить редактирование в Telegram.')}
+ if(!data.ok){
+  if(data.description?.includes('message is not modified'))throw Error('Telegram сообщает, что пост уже совпадает.')
+  if(data.error_code===403)throw Error('Telegram запретил редактирование. Проверьте права бота.')
+  throw Error('Telegram отклонил изменение фото.')
+ }
+ const post=data.result
+ if(post?.message_id!==Number(id)||!post.photo?.length||post.caption!==caption)
+  throw Error('Telegram не подтвердил номер, фото и подпись.')
+ return 'Фото добавлено. Текст сохранён. Сообщение № '+id
 }
 
 async function send(request,token,chat,text){
