@@ -358,7 +358,7 @@ aside{z-index:5}
 'use strict'
 const $=s=>document.querySelector(s),c=$('#scene'),g=c.getContext('2d')
 const newsBox=$('#newsBox')
-// The preview is independent of the installed game version and never triggers a release.
+// The countdown only starts checking for a server deployment.
 const snowStart='2026-12-26T00:00:00+04:00'
 const snowDeadline=Date.parse(snowStart)
 const snowClocks=document.querySelectorAll('.snowTimer')
@@ -373,7 +373,36 @@ function showSnowCountdown(){
   $('#newsButton').classList.remove('winter')
   $('#newsButton').textContent='НОВОСТИ · '+editions[0].version
   $('#winterNews time').hidden=true
+  watchWinterRelease()
  }
+}
+// Only update a connected browser at a safe menu, never an offline copy or a room.
+let watchingWinter=false
+function watchWinterRelease(){
+ if(watchingWinter||!/^https?:$/.test(location.protocol))return
+ watchingWinter=true
+ const safe=()=>!document.hidden&&!active&&!net&&saveOK&&!$('main').hidden&&$('#radio').hidden&&!newsBox.open
+ async function check(){
+  if(!safe())return setTimeout(check,5000)
+  const controller=new AbortController()
+  const timeout=setTimeout(()=>controller.abort(),15000)
+  try{
+   const res=await fetch('/news.json',{cache:'no-store',signal:controller.signal})
+   if(res.ok&&(await res.json()).version==='1.2.3'&&safe()){
+    // A rolling deployment might still send an older page on reload.
+    const key='taiga-reload-1.2.3'
+    if(Date.now()-Number(sessionStorage.getItem(key))>60000){
+     sessionStorage.setItem(key,String(Date.now()))
+     location.reload()
+     return
+    }
+   }
+  }catch{}finally{clearTimeout(timeout)}
+  setTimeout(check,15000)
+ }
+ // Let all game and network scripts initialize first, including on a late visit.
+ if(document.readyState==='complete')setTimeout(check,0)
+ else window.addEventListener('load',check,{once:true})
 }
 const snowInterval=setInterval(showSnowCountdown,1000)
 showSnowCountdown()
