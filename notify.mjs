@@ -4,8 +4,8 @@ import {pathToFileURL} from 'node:url'
 import {setTimeout as delay} from 'node:timers/promises'
 import {isDeepStrictEqual} from 'node:util'
 import editions from './news.js'
-const game='https://taiga-survival.onrender.com'
 const patch=editions[0]
+const game=patch.game||'https://taiga-survival.serveousercontent.com'
 const diaryTitle='Глухой эфир · Дневник разработки\n\n'
 
 export function announcement(){
@@ -31,16 +31,18 @@ export async function publish(env,request=fetch,wait=delay){
   if(!news||text.length>4096)throw Error('Проверьте длину новости.')
   return send(request,token,chat,text)
  }
- // Wait for Render. Only the idempotent GET may be retried.
+ // Wait for the game server. Only the idempotent GET may be retried.
  let live=false
  for(let i=0;i<8;i++){
   try{
-   const r=await request(game+'/news.json',{signal:AbortSignal.timeout(16000),redirect:'error'})
+   const r=await request(game+'/news.json',{headers:{'serveo-skip-browser-warning':'true'},signal:AbortSignal.timeout(16000),redirect:'error'})
    if(r.ok&&isDeepStrictEqual(await r.json(),patch)){live=true;break}
   }catch{}
   if(i<7)await wait(10000)
  }
- if(!live)throw Error('Render ещё не подтвердил новую версию. Анонс отменён.')
+ if(!live)throw Error('Сервер ещё не подтвердил новую версию. Анонс отменён.')
+ if(patch.cover==='patch-1.2.2s.jpg')
+  return postPhoto(request,token,chat,readFileSync(new URL('./patch-1.2.2s.jpg',import.meta.url)).toString('base64'),announcement())
  return send(request,token,chat,announcement())
 }
 

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {announcement,publish} from './notify.mjs'
 import editions from './news.js'
 const patch=editions[0]
-// npm requires a hyphen before a letter suffix. The game displays 1.2.2f.
+// npm requires a hyphen before a letter suffix. The game displays 1.2.2s.
 assert.equal(patch.version.replace(/(\d)([a-z])$/,'$1-$2'),JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version)
 assert.ok(announcement().length<4096)
 const env={TELEGRAM_BOT_TOKEN:'test-only',TELEGRAM_CHAT_ID:'-42',RELEASE_TAG:'v'+patch.version}
@@ -19,17 +19,27 @@ assert.equal(calls.length,0)
 await assert.rejects(publish(env,async(url,params)=>{
  assert.equal(params.method,undefined)
  return {ok:true,json:async()=>editions[1]}
-},noop),/Render/)
-await publish(env,fake,noop)
+},noop),/Сервер/)
+await publish(env,async(url,params)=>{
+ const result=await fake(url,params)
+ if(!params.method)return result
+ return {json:async()=>({ok:true,result:{message_id:1,photo:[{}],caption:announcement()}})}
+},noop)
 assert.equal(calls.length,2)
 assert.equal(calls[1].params.method,'POST')
-assert.equal(JSON.parse(calls[1].params.body).text,announcement())
-assert.equal(JSON.parse(calls[1].params.body).chat_id,'-42')
+assert.ok(calls[0].url.endsWith('/news.json'))
+if(patch.cover==='patch-1.2.2s.jpg'){
+assert.ok(calls[1].url.endsWith('/sendPhoto'))
+assert.equal(calls[1].params.body.get('caption'),announcement())
+assert.equal(calls[1].params.body.get('chat_id'),'-42')
+}else{
+ assert.equal(JSON.parse(calls[1].params.body).text,announcement())
+}
 let sent=0
 await assert.rejects(publish(env,async(url,params)=>{
  if(params.method){sent++;throw Error(url)}
  return fake(url,params)
-},noop),/^Error: Нет подтверждения от Telegram/)
+},noop),/^Error: (Проверьте канал|Нет подтверждения от Telegram)/)
 assert.equal(sent,1)
 const manual={...env,RELEASE_TAG:'',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REF:'refs/heads/main',DEV_NEWS:'Тестируем Ренегатов.'}
 calls.length=0
@@ -84,4 +94,4 @@ assert.equal(form.get('cover').type,'image/jpeg')
 assert.deepEqual(JSON.parse(form.get('media')),{type:'photo',media:'attach://cover',caption:announcement()})
 await assert.rejects(publish(edit,fake),/не подтвердил/)
 await assert.rejects(publish(edit,async url=>{throw Error(url)}),/^Error: Не удалось подтвердить редактирование в Telegram\.$/)
-console.log('Готовность Render и анонс проверены с имитацией API. Сообщения не отправлялись.')
+console.log('Готовность сервера и анонс проверены с имитацией API. Сообщения не отправлялись.')

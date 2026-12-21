@@ -20,6 +20,10 @@ function serve(req,res){
  const url=req.url.split('?')[0]
  if(req.method==='GET'||req.method==='HEAD'){
   if(url==='/healthz')return send(200,'{"ok":true}')
+  if(url==='/patch-1.2.2s.jpg')return fs.readFile(path.join(__dirname,'patch-1.2.2s.jpg'),(err,data)=>{
+   if(err)return send(404,'{}')
+   send(200,data,'image/jpeg')
+  })
   if(url==='/news.json')return send(200,JSON.stringify(editions[0]))
   if(url==='/taiga-wifi.html'){
    res.setHeader('Content-Disposition','attachment; filename="taiga-wifi.html"')

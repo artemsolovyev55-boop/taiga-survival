@@ -317,14 +317,33 @@ const $=s=>document.querySelector(s),c=$('#scene'),g=c.getContext('2d')
 const newsBox=$('#newsBox')
 $('#newsButton').textContent='НОВОСТИ · '+editions[0].version
 $('#newsButton').onclick=()=>{
- if(!newsBox.querySelector('article'))for(const {version,title,changes} of editions){
+ if(!newsBox.querySelector('article'))for(const {version,title,changes,game,cover} of editions){
   const card=document.createElement('article'),heading=document.createElement('h2'),list=document.createElement('ul')
   heading.textContent=version+' · '+title
   for(const entry of changes){
    const item=document.createElement('li')
    item.textContent=entry;list.append(item)
   }
-  card.append(heading,list);newsBox.append(card)
+  card.append(heading)
+  if(cover && location.protocol!=='file:'){
+   const image=document.createElement('img')
+   image.alt='Радиовышка в ночной тайге'
+   image.style.cssText='display:block;width:100%;height:auto;margin:8px 0 12px'
+   image.onerror=()=>image.remove()
+   image.src=cover
+   card.append(image)
+  }
+  card.append(list)
+  if(game){
+   const link=document.createElement('a')
+   link.href=game
+   link.target='_blank'
+   link.rel='noopener noreferrer'
+   link.textContent=location.origin===game?'Открыть игру в новой вкладке':'Перейти на новый сервер'
+   link.style.cssText='display:inline-block;background:#ffd078;color:#102427;padding:12px;margin-top:12px;font-weight:bold'
+   card.append(link)
+  }
+  newsBox.append(card)
  }
  newsBox.showModal();newsBox.scrollTop=0
 }
