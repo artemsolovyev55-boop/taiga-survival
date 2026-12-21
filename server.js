@@ -7,6 +7,7 @@ const {handle,rooms,step,tick}=require('./rooms')(require('./core'),require('./z
  randomInt,tokenHex:()=>randomBytes(24).toString('hex')
 })
 const editions=require('./news')
+const region=(process.env.SERVER_REGION||process.env.RENDER_REGION||process.env.FLY_REGION||'').trim().slice(0,60)
 const port=Number(process.env.PORT||3000)
 // Some Android systems allow listening on Wi-Fi but hide network interfaces.
 let addresses=[]
@@ -19,6 +20,7 @@ function serve(req,res){
  }
  const url=req.url.split('?')[0]
  if(req.method==='GET'||req.method==='HEAD'){
+  if(url==='/status.json')return send(200,JSON.stringify({region,version:editions[0].version,rooms:rooms.size}))
   if(url==='/healthz')return send(200,'{"ok":true}')
   if(url==='/patch-1.2.2s.jpg'||url==='/winter-2026.jpg')return fs.readFile(path.join(__dirname,url.slice(1)),(err,data)=>{
    if(err)return send(404,'{}')
@@ -29,7 +31,7 @@ function serve(req,res){
    res.setHeader('Content-Disposition','attachment; filename="taiga-wifi.html"')
    return send(200,require('./offline.cjs')(),'text/html; charset=utf-8')
   }
-  const file=({'/rooms.js':'rooms.js','/wifi.js':'wifi.js','/qr.min.js':'qr.min.js','/news.js':'news.js','/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js','/zone.js':'zone.js','/yard.js':'yard.js','/yard-art.js':'yard-art.js'})[url]
+  const file=({'/arena.js':'arena.js','/season.js':'season.js','/rooms.js':'rooms.js','/wifi.js':'wifi.js','/qr.min.js':'qr.min.js','/news.js':'news.js','/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js','/zone.js':'zone.js','/yard.js':'yard.js','/yard-art.js':'yard-art.js'})[url]
   if(typeof file!=='string')return send(404,'{}')
   fs.readFile(path.join(__dirname,file),(err,data)=>{
    if(err)return send(404,'{}')
@@ -45,6 +47,7 @@ function serve(req,res){
   try{
    if(body.length>=2048)return send(413,'{}')
    const result=handle(JSON.parse(body))
+   if(result.code)result.region=region
    if(/^(localhost|127[.]0[.]0[.]1)(:|$)/.test(req.headers.host))result.lan=lan
    send(200,JSON.stringify(result))
   }catch{send(400,'{}')}

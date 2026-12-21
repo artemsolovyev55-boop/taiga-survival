@@ -1,12 +1,12 @@
 {
   "name": "taiga-coop",
-  "version": "1.2.2-s",
+  "version": "1.2.3",
   "private": true,
-  "description": "Глухой эфир · Выживание в тайге для 1–4 игроков",
+  "description": "Глухой эфир · Выживание в тайге для 1–4 игроков, арена до 16",
   "engines": { "node": ">=22 <25" },
   "scripts": {
-    "build": "node --check server.js && node --check rooms.js && node --check wifi.js && node --check offline.cjs && node --check qr.min.js && node --check core.js && node --check coop.js && node --check chapter.js && node --check zone.js && node --check yard.js && node --check yard-art.js && node --check news.js && node --check notify.mjs",
+    "build": "node --check server.js && node --check arena.js && node --check season.js && node --check rooms.js && node --check wifi.js && node --check offline.cjs && node --check qr.min.js && node --check core.js && node --check coop.js && node --check chapter.js && node --check zone.js && node --check yard.js && node --check yard-art.js && node --check news.js && node --check notify.mjs",
     "start": "node server.js",
-    "test": "node test.mjs && node notify.test.mjs"
+    "test": "node test.mjs && node winter.test.mjs && node notify.test.mjs"
   }
 }

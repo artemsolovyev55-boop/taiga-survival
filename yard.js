@@ -126,6 +126,7 @@ $('#bookClose').onclick=closeYard
 $('#book').onclick=e=>{
  const b=e.target.closest('button')
  if(!b)return
+ if(b.dataset.camp)return campClick(b.dataset.camp)
  const {ui,do:cmd,plan,follow}=b.dataset
  if(follow!==undefined)return markMap({worker:Number(follow)})
  if(ui==='discard'||ui==='search')return fieldMenu(ui)
@@ -196,11 +197,11 @@ function renderYardBook(){
  }else if(who){
   title=who.role+' / '+who.name
   const [name,k,q,msg]=jobData(npc)
-  const dialogue=npc===0?(stage===0?'Мы Мусорщики. Вчера собирали железо, сегодня ищем людей. Вагон с Северки пуст. Обустроим здесь дом, огород и свет. Тогда я дам тебе ключ от самописца. На дорогах Ренегаты. Увидишь красную повязку — ищи укрытие.':stage===8?'Узнаю голос брата. Дай мне кассету.':stage>=7?'Ключ у тебя. Вагон стоит у восточной ветки.':'Загляни в задания. В лагере ещё есть работа.'):npc===1?'Металл ищи в серых пачках у дороги. В рюкзаке из него можно сделать кабель. Подключи генератор рядом с домом.':'Дождь поит корни вдвое быстрее. Перед сном не забудь посеять семена, утром сможешь собрать овощи.'
+  const dialogue=npc===0?(stage===0?'Мы Мусорщики. Вчера собирали железо, сегодня ищем людей. Вагон с Северки пуст. Обустроим здесь дом, огород и свет. Тогда я дам тебе ключ от самописца. На дорогах Ренегаты. Увидишь красную повязку — ищи укрытие.':stage===8?'Узнаю голос брата. Дай мне кассету.':stage>=7?'Ключ у тебя. Вагон стоит у восточной ветки.':'Загляни в задания. В лагере ещё есть работа.'):npc===1?'Металл ищи в серых пачках у дороги. В рюкзаке из него можно сделать кабель. Подключи генератор рядом с домом.':'Талая вода ускоряет рост овощей вдвое. Перед сном не забудь посеять семена, утром сможешь собрать овощи.'
   out=spread(who.name,dialogue,npc===0&&(stage===0||stage===8)?button('marta',stage?'Отдать запись':'Помочь смене',true):'')
   out+='<p>'+name+' · '+msg+'</p><div class="strip">'+button('track:'+npc,'Отслеживать')+button('job:'+npc+':'+p.rounds[npc],'Отдать · '+Zone.labels[k]+' '+p[k]+'/'+q,true,p[k]<q)+'</div>'
  }else if(sheet==='items'){
-  out=gearStrip()+sub+'<div class="grid">'+slot('Здоровье '+Math.ceil(p.hp),button('eat:kits','Аптечка × '+p.kits))+slot('Сытость '+Math.ceil(p.food),button('eat:cans','Консервы × '+p.cans))+slot('Овощи '+p.veg,button('eat:veg','Съесть'))+slot('Семена','× '+p.seeds)+slot(p.rifle?'Карабин':'Пистолет','Патроны '+p.ammo)+slot('Дом',s.power?'Свет включён':Zone.home(world)?'Без света':'Нет')+'</div><p><button data-ui="discard">Выложить вещи</button> Обыскивай павших. У Ренегатов можно найти рюкзаки на 20 и 32 ячейки. Материалы на складе места не занимают.</p><div class="sub">'+['Ясно · До смены погоды можно разведать окрестности.','Дождь · Рост вдвое быстрее, скорость шага ниже на 17%.','Туман · Дальность стрельбы снижена на 38%.','Холод · Быстрее нарастает голод. Укройся в доме или у отопления.'][Zone.weather(world)]+'</div>'
+  out=gearStrip()+sub+'<div class="grid">'+slot('Здоровье '+Math.ceil(p.hp),button('eat:kits','Аптечка × '+p.kits))+slot('Сытость '+Math.ceil(p.food),button('eat:cans','Консервы × '+p.cans))+slot('Овощи '+p.veg,button('eat:veg','Съесть'))+slot('Семена','× '+p.seeds)+slot(p.rifle?'Карабин':'Пистолет','Патроны '+p.ammo)+slot('Дом',s.power?'Свет включён':Zone.home(world)?'Без света':'Нет')+'</div><p><button data-ui="discard">Выложить вещи</button> Обыскивай павших. У Ренегатов можно найти рюкзаки на 20 и 32 ячейки. Материалы на складе места не занимают.</p><div class="sub">'+['Ясно · До смены погоды можно разведать окрестности.','Снегопад · Рост вдвое быстрее, скорость шага ниже на 17%.','Туман · Дальность стрельбы снижена на 38%.','Холод · Быстрее нарастает голод. Укройся в доме или у отопления.'][Zone.weather(world)]+'</div>'
  }else if(sheet==='build'){
   out=sub+'<div class="grid">'
   for(const [k,cost] of Object.entries(Zone.costs)){
@@ -230,6 +231,7 @@ function renderYardBook(){
   const landmarks=s?'Оранжевый · поезд　 Бирюзовый крест · вертолёт':'Оранжевый · радиомачта　 Коричневый · здание'
   out='<div class="spread"><canvas id="atlas" width="320" height="320"></canvas><div class="side"><h2>Найти жителя</h2><div id="crewList">'+list+'</div><div class="strip">'+button(s?'track:'+personal:'objective','Вернуть цель')+'</div></div></div><p>Коснись карты для метки или имени, чтобы следовать за жителем.</p><p>Белый · ты　 Зелёный · дом　 Голубой · люди　 Жёлтый · цель<br>Красный · заражённые　 Сиреневый · Ренегаты　 Песочный · добыча<br>'+landmarks+'</p>'
  }
+ if(sheet==='build'||sheet==='items')out=campMenu(sheet==='build')+out
  $('#sheetTitle').textContent=title
  if(lastSheet!==out){
   const old=$('#pages').scrollTop

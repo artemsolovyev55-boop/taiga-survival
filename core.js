@@ -101,6 +101,7 @@ function touchesSite(o,site,type){
  return false
 }
 function blocked(w,o,enemy=false,ignoreFence=null){
+ if(w.arena)return w.boxes.some(b=>Math.abs(o.x-b.x)<b.rx+4&&Math.abs(o.y-b.y)<b.ry+3)
  for(const h of w.houses){
   if(!touchesSite(o,h,'house'))continue
   const x=o.x-h.x,y=o.y-h.y,ax=Math.abs(x)
@@ -229,7 +230,7 @@ function fireWeapon(w,p,input,endless=false,fog=false){
 }
 function makePlan(world,p){
  let h={x:Math.round(p.x),y:Math.round(p.y)-43,base:true,loot:[],roof:3}
- let blocked=nearScriptedSite(world,h)||h.x<52||h.x>size-52||h.y<50||world.houses.some(o=>Math.abs(o.x-h.x)<105&&Math.abs(o.y-h.y)<97)||dist(world.tower,h)<76||world.z.some(z=>touchesSite(z,h,'house'))
+ let blocked=world.winter?.camps.some(o=>inside(o,h,18))||nearScriptedSite(world,h)||h.x<52||h.x>size-52||h.y<50||world.houses.some(o=>Math.abs(o.x-h.x)<105&&Math.abs(o.y-h.y)<97)||dist(world.tower,h)<76||world.z.some(z=>touchesSite(z,h,'house'))
  return {h,blocked}
 }
 
@@ -432,6 +433,7 @@ const Field=(()=>{
   })
  }
  function init(w){
+  Winter.init(w)
   w.p.pack??=0
   w.p.cans??=0
   w.p.kits??=0
@@ -541,5 +543,92 @@ const Field=(()=>{
  return {packs,slots,names,stacks,load,capacity,fits,give,init,patrols,fight,defeated,resupply,reachable,action}
 })()
 
-const zoneCore={Crew,Field,fireWeapon,inside,move,clearShot,dist,clip,random,blocked,unstick,trainSite,wreckVisible,inDoorPath,touchesSite}
+// One simulation for solo, Wi-Fi and the Node server. Times are world seconds.
+const Winter=(()=>{
+ function init(w){
+  if(w.winter)return w.winter
+  // Reproducible loot without consuming the map generator's random stream.
+  const houses=w.houses.filter(h=>!h.base).sort((a,b)=>a.y-b.y)
+  const r=random(w.seed^7519),rolls=[]
+  for(let i=0;i<houses.length;i+=3){
+   const h=houses[i+Math.floor(r()*Math.min(3,houses.length-i))]
+   rolls.push({x:h.x-17,y:h.y+1})
+  }
+  return w.winter={rolls,camps:[]}
+ }
+ function fireNear(w,p){
+  return init(w).camps.filter(o=>o.type==='fire'&&dist(p,o)<=43).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+ }
+ function warmth(w,p){
+  const camps=init(w).camps
+  if(w.houses.some(h=>inside(p,h)))return 'Дом'
+  if(camps.some(o=>o.type==='fire'&&o.until>w.time&&dist(o,p)<=43))return 'Костёр'
+  if(camps.some(o=>o.type==='tent'&&dist(o,p)<=19))return 'Палатка'
+  if(w.zone?.power&&w.houses.some(h=>h.base&&dist(h,p)<88))return 'Отопление'
+  return ''
+ }
+ function tick(w,p,dt,notify,severe=false){
+  if(p.hp<=0)return
+  const s=init(w)
+  if(!p.sleepingBag){
+   const index=s.rolls.findIndex(o=>dist(o,p)<12)
+   if(index>=0){
+    s.rolls.splice(index,1);p.sleepingBag=true
+    notify('Спальный мешок найден · Отдых в рюкзаке')
+   }
+  }
+  const last=p.temp??36.6,heat=warmth(w,p)
+  const rate=heat==='Костёр'?.19:heat?.085:chapterShelter(w,p)?0:severe?-.035:-.014
+  p.temp=clip(last+dt*rate,32,36.6)
+  if(last>=35.5&&p.temp<35.5)notify('Холодно! В дом или к костру · Крафт')
+  if(p.temp<35&&!heat)p.hp-=dt*(35-p.temp)
+  if(p.restUntil>w.time){
+   if(!heat||dist(p,p.restSpot)>3){p.restUntil=0;notify('Отдых прерван')}
+   else{
+    p.temp=Math.min(36.6,p.temp+dt*.32)
+    p.hp=Math.min(100,p.hp+dt*3)
+   }
+  }
+ }
+ function action(w,p,cmd){
+  const s=init(w),stock=w.zone?.stock||w.p
+  if(p.hp<=0||typeof cmd!=='string')return ''
+  if(cmd==='camp:rest'){
+   if(!p.sleepingBag)return 'Найди спальный мешок в доме'
+   if(!warmth(w,p))return 'Для отдыха найди тепло'
+   if(p.restUntil>w.time)return 'Ты уже отдыхаешь'
+   if(p.food<10)return 'Для отдыха нужно 10 сытости'
+   p.food-=10;p.restUntil=w.time+10;p.restSpot={x:p.x,y:p.y}
+   return 'Отдых · Не двигайся 10 секунд'
+  }
+  if(cmd==='camp:fuel'){
+   const f=fireNear(w,p)
+   if(!f)return 'Подойди к костру'
+   if(f.until>w.time+120)return 'Дров достаточно'
+   if(stock.wood<1)return 'Нужно 1 бревно'
+   stock.wood--;f.until=Math.max(f.until,w.time)+60
+   return 'Дрова добавлены · +60 с'
+  }
+  if(cmd!=='camp:tent'&&cmd!=='camp:fire')return ''
+  const tent=cmd==='camp:tent',cost=tent?4:2
+  if(stock.wood<cost)return 'Недостаточно древесины'
+  if(w.houses.some(h=>inside(p,h)))return 'Выйди из дома'
+  const near=type=>s.camps.some(o=>o.type===type&&dist(o,p)<(tent?38:29))
+  if(near('fire')||near('tent'))return 'Отойди от соседней постройки'
+  if(s.camps.length>=40)return 'Достигнут лимит лагеря'
+  const margin=tent?18:9
+  if(p.x<margin||p.y<margin||p.x>(w.size||size)-margin||p.y>(w.size||size)-margin||
+   w.houses.some(h=>inside(p,h,margin)||inDoorPath(p,h))||
+   w.trees.some(o=>!o.cut&&!o.removed&&dist(p,o)<margin+4)||
+   w.zone?.workers?.some(o=>dist(p,o)<margin+6)||
+   [-1,0,1].some(x=>[-1,0,1].some(y=>blocked(w,{x:p.x+x*margin,y:p.y+y*margin*.6},true))))
+   return 'Нужна свободная площадка'
+  stock.wood-=cost
+  s.camps.push({type:tent?'tent':'fire',x:Math.round(p.x),y:Math.round(p.y),until:tent?0:w.time+90})
+  return tent?'Палатка поставлена · Внутри тепло':'Костёр зажжён · 90 с'
+ }
+ return {init,tick,action,warmth,fireNear}
+})()
+
+const zoneCore={Winter,Crew,Field,fireWeapon,inside,move,clearShot,dist,clip,random,blocked,unstick,trainSite,wreckVisible,inDoorPath,touchesSite}
 if(typeof module!=='undefined')module.exports={...zoneCore,size,playerName,generateWorld,makePlan,beginChapter,chapterAction,chapterTick,chapterShelter,chapterSite}

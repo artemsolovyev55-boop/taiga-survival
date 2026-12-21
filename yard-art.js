@@ -182,6 +182,7 @@ function yardMap(canvas,full=false){
  for(const h of world.houses)rect(X(h.x)-5,Y(h.y)-4,10,8,h.base?'#73f39f':'#a38467',ctx)
  if(world.zone&&!full)for(const d of world.drops)if(!d.used)rect(X(d.x),Y(d.y),2,2,'#d4c195',ctx)
  const inView=o=>full||Math.max(Math.abs(o.x-p.x),Math.abs(o.y-p.y))<245
+ for(const o of world.winter?.camps||[])if(inView(o))mark(o,o.type==='tent'?'#86f9cd':o.until>world.time?'#ff8b38':'#8398a4',3)
  for(const o of world.z)if(inView(o))mark(o,o.renegade?'#f092ff':'#ef5941',o.renegade?3:full?2:1)
  for(const o of world.trophies)if(inView(o))mark(o,'#ffdc98',2)
  const landmark=world.zone?Zone.train:world.tower
@@ -285,10 +286,6 @@ function drawYard(t){
  if(!home){
   if(weather===1){
    rect(0,0,c.width,c.height,'#18325342')
-   for(let i=0;i<110;i++){
-    const x=(i*77+t*22)%c.width,y=(i*41+t*171)%c.height
-    rect(x,y,1,4,'#c6e7ff88');rect(x+1,y+4,1,3,'#c6e7ff88')
-   }
   }else if(weather===2){
    const fog=g.createRadialGradient(a,b,15,a,b,120)
    fog.addColorStop(0,'#dce1ce11');fog.addColorStop(1,'#c2cabcce');rect(0,0,c.width,c.height,fog)

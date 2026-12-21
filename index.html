@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101f24">
-<title>Глухой эфир · Тайга</title>
+<title>Глухой эфир · 1.2.3 · Тест</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -156,34 +156,7 @@ aside{z-index:5}
 #pages #atlas{width:min(42vw,calc(93vh - 164px));min-width:120px}
 @media(max-height:400px){#pages .side p{font-size:13px;line-height:1.28;margin:5px 0}#pages .side h2{font-size:16px}#bookTabs{padding-top:4px}#pages{padding:7px 10px}}
 #newsButton{position:absolute;top:var(--bottom);right:var(--edge);background:#102427ef;color:#ffcf77;min-height:38px;font-size:13px;border-color:#ffc060a6;padding:0 12px}
-#newsButton.winter{display:grid;grid-template-columns:1fr auto;gap:4px 12px;min-width:min(36vw,292px);padding:9px 13px;text-align:left;background:linear-gradient(115deg,#0b2539fa,#174b62f5);border:1px solid #76cbde;box-shadow:inset 0 3px #beefff,0 4px #071e2b99}
-.winter .snowTitle{font-size:clamp(12px,1.8vw,17px);color:#e5faff}
-.winter .snowDate{color:#ffcb78;font-size:12px;letter-spacing:0;text-align:right}
-.winter .newsLink{align-self:center;text-align:right;color:#c7e9ef;font-size:11px;letter-spacing:0}
-.winter time{color:#abf4ff;font-size:clamp(14px,2vw,18px);letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums}
-#winterNews{background:linear-gradient(155deg,#123650,#0d2535);border-bottom:2px solid #6298aa;padding:12px}
-#winterNews .cover{position:relative;overflow:hidden;border:1px solid #68adbf;background:#0a2335}
-#winterNews img{display:block;width:100%;height:auto}
-#winterNews .cover:after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/47px 71px,radial-gradient(circle,#caf2ffb3 1px,transparent 1.4px) 0 0/93px 53px;animation:flurries 7s linear infinite;opacity:.65}
-@keyframes flurries{to{background-position:47px 142px,0 53px}}
-@media(prefers-reduced-motion:reduce){#winterNews .cover:after{animation:none}}
-#winterNews .count{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;background:#0a2132;border-bottom:1px solid #386378;padding:8px 10px;color:#b9e2f1}
-#winterNews h2{color:#ffce86;margin:12px 0 5px}
-#winterNews p{margin:6px 0 0;font:500 clamp(13px,1.9vw,16px)/1.44 system-ui;color:#e3f7ff}
-#winterNews b{color:#90edff}
-#newsBox header{z-index:1}
-@media(min-aspect-ratio:3/2) and (max-height:520px){
- #newsBox[open]{width:min(780px,95vw)}
- #winterNews{display:grid;grid-template-columns:46% 1fr;gap:13px}
- #winterNews h2{margin-top:0}
- #winterNews .count{font-size:11px;justify-content:center;gap:4px 10px}
- #winterNews p{font-size:13px;line-height:1.32}
-}
-@media(max-width:670px),(max-height:350px){
- #newsButton.winter{min-width:0;gap:2px 6px;padding:6px 8px}
- .winter .snowDate,.winter .newsLink{font-size:10px}
- .winter time{font-size:12px}
-}
+#newsButton:before{content:'';width:7px;height:7px;background:#ffa942;box-shadow:0 0 8px #f86e29}
 #newsBox{color:var(--milk);background:#102427fa;width:min(620px,94vw);padding:0;max-height:92vh;border:2px solid #58776d;border-top:3px solid var(--gold);box-shadow:0 7px #071317;overflow:auto;overscroll-behavior:contain}
 #newsBox::backdrop{background:#031419aa}
 #newsBox,#newsBox *{touch-action:pan-y}
@@ -238,36 +211,65 @@ aside{z-index:5}
 #wifiText{flex:1;min-width:0;user-select:text;-webkit-user-select:text;background:#0a191b;color:#f8eaca;border:1px solid #709d85;font-size:16px}
 #wifiCancel{margin-top:5px;color:#ffdfa7}
 @media(orientation:portrait){#pairLayout{grid-template-columns:1fr}#wifiQR,#wifiCamera{max-height:90vw}}
+#connection{font-size:12px;letter-spacing:0;color:#9be2c0;padding:4px 0;overflow-wrap:anywhere}
+#connection[data-state=down],#temperature[data-state=cold]{color:#ff9977}
+#limitBox{color:#ffe0a2;display:flex;align-items:center;gap:12px}
+#panel #limit{width:auto;flex:1;accent-color:#ffc069}
+#temperature{position:absolute;top:12px;left:calc(var(--edge) + var(--hudw,220px) + 4px);color:#aff0ff;background:#0e2833ed;min-height:36px;font-size:13px;border:1px solid #609ca5;padding:0 6px;letter-spacing:0}
+#temperature[data-state=warm]{color:#ffd882}
+.camp{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 9px;margin:6px 0;background:#193340;border-left:3px solid #7cdcec}
+.camp strong{color:#c1efff;font-size:13px}
+.camp small{flex:1 0 100%;font-size:12px;letter-spacing:0;color:#cddee5}
+.camp small:before{display:none}
+#arenaStats,#lamp,#throw{display:none}
+nav.arena #hud,nav.arena #bag,nav.arena #build,nav.arena #talk,nav.arena #search,nav.arena #chop,nav.arena #place,nav.arena #forecast,nav.arena #radar{display:none!important}
+nav.arena #lamp,nav.arena #throw{display:inline-flex;font-size:13px;letter-spacing:0}
+nav.arena #throw{border-color:#ffb453;color:#ffdf91}
+nav.arena #throw:disabled{opacity:.5}
+nav.arena #arenaStats{display:block;position:absolute;top:12px;left:var(--edge);background:#091820ed;padding:8px;color:#ffd9a1}
+#arenaPerks{display:none;position:absolute;top:97px;left:var(--edge);gap:4px}
+nav.arena #arenaPerks{display:flex}
+#arenaPerks button{font-size:11px;min-height:36px;border-color:#ffc071;color:#ffda8b;padding:0 6px;letter-spacing:0}
+nav.arena #arenaStats{display:flex;align-items:center;gap:7px}
+#arenaStats svg{height:16px;width:16px}
+#arenaStats svg:first-child{color:#ff8268}
+#panel #modes #arena{color:#ffc361}
+@media(max-height:420px){
+ #panel{padding:9px 13px}
+ #panel .row{margin-top:5px}
+ #panel p{margin:5px 0}
+ #panel button,#panel input{min-height:35px;height:36px}
+ #panel #limit{height:23px;min-height:23px}
+ #panel #connection{padding:0}
+ #wifiHint a{padding:1px 0}
+}
+@media(max-height:350px){nav.yard #channel,#radar{top:59px}}
+@media(max-width:680px){
+ #hud{gap:4px;padding:8px 6px;font-size:11px}
+ #hud svg{width:13px;height:13px}
+ #hud span{gap:2px}
+ #temperature{font-size:11px;min-height:31px}
+ #buttons button{font-size:10px;padding:0 5px}
+ #panel #modes button{font-size:10px;padding:0 2px}
+ #panel #modes{gap:3px}
+ #channel{font-size:10px}
+ nav.arena #arenaStats{font-size:11px}
+}
 </style>
 <canvas id="scene"></canvas>
 <nav hidden><canvas id="radar" width="100" height="100" hidden aria-label="Карта"></canvas><div id="forecast" hidden></div><button id="talk" hidden>Говорить</button><button id="channel" aria-label="Комната и приглашение" hidden></button>
- <div id="hud"></div><div id="quest"></div>
- <div id="buttons"><button id="bag" hidden>РЮКЗАК</button><button id="build"></button><button id="pause" aria-label="Пауза"></button></div>
+ <div id="hud"></div><button id="temperature" aria-label="Температура тела и зимний лагерь"></button><div id="arenaStats"></div>
+ <div id="arenaPerks" hidden><button data-perk="health">+10 HP</button><button data-perk="run">+ Бег</button><button data-perk="shoot">+ Огонь</button></div><div id="quest"></div>
+ <div id="buttons"><button id="lamp">Свет</button><button id="throw">Граната</button><button id="bag" hidden>РЮКЗАК</button><button id="build"></button><button id="pause" aria-label="Пауза"></button></div>
  <div id="pad"><div id="nub"></div></div>
  <button id="search" hidden>Обыскать</button><div id="tools"><button id="chop" class="round"></button><button id="fire" class="round"></button><button id="place" class="round" hidden></button></div>
  <div id="help"></div><div id="note" hidden></div>
 </nav>
 <dialog id="newsBox" aria-labelledby="newsTitle">
  <header><span id="newsTitle">НОВОСТИ ИГРЫ</span><button id="newsClose">Закрыть ×</button></header>
- <section id="winterNews" class="winter" aria-labelledby="snowHeading">
-  <div>
-   <div class="cover"><img src="winter-2026.jpg" width="1100" height="619" alt="Первый снег · 26 декабря 2026 года. Ночной привал у костра в заснеженной тайге."></div>
-   <div class="count"><span>26.12.2026 · 00:00 UTC+4</span><time role="timer" class="snowTimer"></time></div>
-  </div>
-  <div>
-   <h2 id="snowHeading">❄ Первый снег · Анонс 1.2.3</h2>
-   <p>26 декабря в тайгу придёт зима. В Северке побелеют крыши, а на свалке начнутся снегопады.</p>
-   <p><b>Следи за температурой тела.</b> В снегопад и сильный мороз ты остываешь быстрее. Ниже 35 °C на холоде начнёшь терять здоровье.</p>
-   <p><b>Готовься к ночлегу.</b> Разведи костёр из двух брёвен или поставь палатку из четырёх. В домах ищи спальный мешок. В тепле он поможет восстановить здоровье.</p>
-   <p><b>Ещё в планах патча</b> — арена «Ангар» на 2–16 игроков, пинг и регион сервера в меню комнаты.</p>
-  </div>
- </section>
 </dialog>
 <main>
- <button id="newsButton" class="winter" aria-haspopup="dialog">
-  <span class="snowTitle">❄ ПЕРВЫЙ СНЕГ</span><span class="snowDate">26.12.2026</span>
-  <time role="timer" class="snowTimer"></time><span class="newsLink">Новости ›</span>
- </button>
+ <button id="newsButton">НОВОСТИ</button>
  <small id="tag">ТАЙГА &nbsp;/&nbsp; СЕКТОР 07</small>
  <canvas id="logo" width="172" height="49" aria-label="Глухой эфир"></canvas>
  <h1 hidden></h1>
@@ -278,10 +280,11 @@ aside{z-index:5}
 <div id="radio" hidden>
  <section id="panel" role="dialog" aria-label="Игра по сети">
   <div class="top"><h2 id="radioTitle">Игра по сети</h2><button id="back">НАЗАД</button></div>
-  <div id="connect">
+  <div id="connection"></div><div id="connect">
    <p id="wifiHint" hidden>Откройте игру на всех телефонах и подключитесь к одной сети Wi-Fi или точке доступа. Хозяин тоже играет. <a id="offlineDownload" href="/taiga-wifi.html" download>Скачать для игры без интернета</a></p>
-   <p id="onlineHint">Выбери мир для 1–4 игроков или введи код друга.</p>
-   <div id="modes"><button id="campaign">ГЛАВА 1</button><button id="zone">ГЛАВА 2</button><button class="chosen" id="survival">ВЫЖИВАНИЕ</button><button id="mission">РАДИОМАЧТА</button></div>
+   <p id="onlineHint">Мир на 1–4 игроков или арена до 16. Можно войти по коду.</p>
+   <div id="modes"><button id="campaign">ГЛАВА 1</button><button id="zone">ГЛАВА 2</button><button class="chosen" id="survival">ВЫЖИВАНИЕ</button><button id="mission">РАДИОМАЧТА</button><button id="arena">АНГАР</button></div>
+   <label id="limitBox" hidden>Мест <input id="limit" type="range" min="2" max="16" value="16"><output id="seatCount">16</output></label>
    <p id="modeHint">Без финала. Строй базы, ищи еду и создавай оружие.</p>
    <div class="row"><button id="host" class="primary">СОЗДАТЬ КОМНАТУ</button></div>
    <div class="row" id="joinWifiRow" hidden><button id="joinWifi">ВОЙТИ ПО QR ИЛИ КОДУ</button></div>
@@ -358,55 +361,7 @@ aside{z-index:5}
 'use strict'
 const $=s=>document.querySelector(s),c=$('#scene'),g=c.getContext('2d')
 const newsBox=$('#newsBox')
-// The countdown only starts checking for a server deployment.
-const snowStart='2026-12-26T00:00:00+04:00'
-const snowDeadline=Date.parse(snowStart)
-const snowClocks=document.querySelectorAll('.snowTimer')
-for(const clock of snowClocks)clock.dateTime=snowStart
-$('#newsTitle').textContent='НОВОСТИ · '+editions[0].version
-function showSnowCountdown(){
- const left=Math.max(0,Math.ceil((snowDeadline-Date.now())/1000))
- const [d,h,m,s]=[Math.floor(left/86400),Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0'))
- for(const clock of snowClocks)clock.textContent=left?d+'д '+h+':'+m+':'+s:'26 декабря'
- if(!left){
-  clearInterval(snowInterval)
-  $('#newsButton').classList.remove('winter')
-  $('#newsButton').textContent='НОВОСТИ · '+editions[0].version
-  $('#winterNews time').hidden=true
-  watchWinterRelease()
- }
-}
-// Only update a connected browser at a safe menu, never an offline copy or a room.
-let watchingWinter=false
-function watchWinterRelease(){
- if(watchingWinter||!/^https?:$/.test(location.protocol))return
- watchingWinter=true
- const safe=()=>!document.hidden&&!active&&!net&&saveOK&&!$('main').hidden&&$('#radio').hidden&&!newsBox.open
- async function check(){
-  if(!safe())return setTimeout(check,5000)
-  const controller=new AbortController()
-  const timeout=setTimeout(()=>controller.abort(),15000)
-  try{
-   const res=await fetch('/news.json',{cache:'no-store',signal:controller.signal})
-   if(res.ok&&(await res.json()).version==='1.2.3'&&safe()){
-    // A rolling deployment might still send an older page on reload.
-    const key='taiga-reload-1.2.3'
-    if(Date.now()-Number(sessionStorage.getItem(key))>60000){
-     sessionStorage.setItem(key,String(Date.now()))
-     location.reload()
-     return
-    }
-   }
-  }catch{}finally{clearTimeout(timeout)}
-  setTimeout(check,15000)
- }
- // Let all game and network scripts initialize first, including on a late visit.
- if(document.readyState==='complete')setTimeout(check,0)
- else window.addEventListener('load',check,{once:true})
-}
-const snowInterval=setInterval(showSnowCountdown,1000)
-showSnowCountdown()
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)showSnowCountdown()})
+$('#newsTitle').textContent=$('#newsButton').textContent='НОВОСТИ · '+editions[0].version
 $('#newsButton').onclick=()=>{
  if(!newsBox.querySelector('article'))for(const {version,title,changes,game,cover} of editions){
   const card=document.createElement('article'),heading=document.createElement('h2'),list=document.createElement('ul')
@@ -416,16 +371,16 @@ $('#newsButton').onclick=()=>{
    item.textContent=entry;list.append(item)
   }
   card.append(heading)
-  if(cover && location.protocol!=='file:'){
+  if(cover && (cover.startsWith('data:')||location.protocol!=='file:')){
    const image=document.createElement('img')
-   image.alt='Радиовышка в ночной тайге'
+   image.alt=title
    image.style.cssText='display:block;width:100%;height:auto;margin:8px 0 12px'
    image.onerror=()=>image.remove()
    image.src=cover
    card.append(image)
   }
   card.append(list)
-  if(game){
+  if(game&&version==='1.2.2s'){
    const link=document.createElement('a')
    link.href=game
    link.target='_blank'
@@ -457,6 +412,7 @@ $('#place').innerHTML=icon('house')+'СТРОИТЬ'
 const stats=['heart','food','ammo','wood']
 $('#hud').innerHTML=stats.map((k,i)=>'<span title="'+['Здоровье','Сытость','Патроны','Древесина'][i]+'"><i style="display:flex;color:'+['#ff7566','#badd81','#ffe39c','#d9a072'][i]+'">'+icon(k)+'</i><b></b></span>').join('')
 const counters=document.querySelectorAll('#hud b')
+new ResizeObserver(()=>document.documentElement.style.setProperty('--hudw',$('#hud').offsetWidth+'px')).observe($('#hud'))
 function rect(x,y,w,h,color,ctx=g){
  ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))
 }
@@ -509,7 +465,7 @@ function mast(x,y,h,t){
 function panorama(t){
  let w=c.width,h=c.height,r=random(841),sun=w*.65
  const sky=g.createLinearGradient(0,0,0,h*.72)
- ;['#304867','#99617a','#f48757','#ffc360','#ffdf84'].forEach((col,i)=>sky.addColorStop(i/4,col))
+ ;['#10293f','#365875','#7493b6','#cfa697','#ffd185'].forEach((col,i)=>sky.addColorStop(i/4,col))
  rect(0,0,w,h,sky)
  for(let y=-23;y<=23;y++){
   let a=Math.round(Math.sqrt(529-y*y))
@@ -520,7 +476,7 @@ function panorama(t){
   rect(x,y,10+r()*50,1+r()*2,'#ffd9a538')
  }
  for(let k=0;k<3;k++){
-  let col=['#b76455','#744355','#373949'][k]
+  let col=['#66829e','#415e77','#273d57'][k]
   for(let x=0;x<w;x++){
    let y=h*(.51+k*.085)+Math.sin(x*.03+k*3)*9+Math.cos(x*.054+k)*5+r()*3
    rect(x,y,1,h,col)
@@ -545,7 +501,7 @@ function panorama(t){
  rect(X-16,Y-33,5,16,'#19252c')
  rect(X-24,Y-17,48,18,'#422a2c')
  for(let j=0;j<6;j++)rect(X-24,Y-j*3,48,1,'#261e28')
- for(let j=0;j<14;j++)rect(X-30+j,Y-16-j,60-2*j,1,j===13?'#ec9e58':'#101d27')
+ for(let j=0;j<14;j++)rect(X-30+j,Y-16-j,60-2*j,1,j>=11?'#e7f8ff':'#101d27')
  for(let i of [-17,9]){
   rect(X+i,Y-12,9,8,'#ffb035')
   rect(X+i+4,Y-12,1,8,'#682c23');rect(X+i,Y-9,9,1,'#682c23')
@@ -554,6 +510,7 @@ function panorama(t){
  for(let i=0;i<20;i++)rect(X-6-i*2,Y+2+i*2,12+i,2,'#c3744230')
  for(let i=0;i<9;i++)pine(w-r()*w*.125,h*.94+r()*17,45+r()*h*.66,'#091920','#0d2329','#233339')
  for(let i=0;i<14;i++)rect(w*.57+r()*w*.39+Math.sin(t+i)*4,h*.8+r()*h*.18+Math.cos(t+i)*2,1,1,'#ffb744')
+ snow(t)
 }
 const terrain=document.createElement('canvas')
 terrain.width=terrain.height=size
@@ -572,9 +529,8 @@ function paintGround(){
  const ctx=terrain.getContext('2d'),r=random(world.seed+34)
  const tile=(x,y,w,h,k)=>rect(x,y,w,h,k,ctx)
  const pick=a=>a[Math.floor(r()*a.length)]
- const tones=yard?['#807052','#726348','#70654e','#877556','#706849','#796c52']:
-  ['#607e45','#6f8b49','#5c7845','#779348','#567544','#698746']
- tile(0,0,n,n,yard?'#7b6c51':'#678446')
+ const tones=yard?['#a8b8c5','#aebfce','#b3c5d6','#b7cad4']:['#c4d7e1','#d4e4ef','#cfdee9','#bdcfdf','#cedfe7']
+ tile(0,0,n,n,yard?'#adbdcb':'#cbdce9')
  // Offset rows form low contrast, broken edges around patches of grass or earth.
  for(let i=0;i<n*n/870;i++){
   let x=r()*n,y=r()*n,w=10+r()*26,col=pick(tones)
@@ -582,7 +538,7 @@ function paintGround(){
    tile(x-w*f+r()*8,y,2*w*f,4,col);y+=4
   }
  }
- const flecks=yard?['#372b254a','#edd19947','#3a332b44','#5d4c393d']:['#ced9724a','#234b3f4d','#dce87c36','#36492b40']
+ const flecks=['#87a7be51','#f5ffff91','#ffffff66','#61819726']
  for(let i=0;i<n*n/48;i++){
   const x=r()*n,y=r()*n
   tile(x,y,1+r()*4,1+r(),pick(flecks))
@@ -592,13 +548,13 @@ function paintGround(){
    tile(x,y,7,2,'#19232555');tile(x+1,y-2,4,3,yard?'#605749':'#566450')
    tile(x+1,y-2,3,1,yard?'#baa37c':'#a2ab76');tile(x+7,y-1,2,1,'#bdb68b')
   }else{
-   const stem=yard?'#645237':'#42643b',tip=yard?'#cfa963':'#a5bf56'
+   const stem='#7393ab',tip='#f0fbff'
    tile(x,y,7,1,'#172a2844')
    for(let j=0;j<3;j++){
     const h=1+Math.floor(r()*3)
     tile(x+j*2,y-h,1,h+1,stem);tile(x+j*2+j-1,y-h,1,1,tip)
    }
-   if(!yard&&r()<.32){tile(x+1,y-3,2,1,'#f4cc68');tile(x+4,y-4,2,1,'#f9e3a8')}
+   if(!yard&&r()<.32){tile(x+1,y-3,2,1,'#f4ffff');tile(x+4,y-4,2,1,'#f9e3a8')}
   }
  }
  for(const v of world.roads)for(const vertical of [true,false]){
@@ -650,6 +606,7 @@ function paintGround(){
   }
   for(let i=0;i<64;i++)tile(x-16+31*r(),y-16+31*r(),2,1,pick(flecks))
  }
+ tile(0,0,n,n,'#bed2e035')
  if(yard)paintRails(tile,n)
  for(const h of world.houses)if(!h.base){
   const end=yard?h.y+57:h.road-14
@@ -678,7 +635,7 @@ function nearbyTree(){
 function say(s,seconds=1.75){$('#note').textContent=s;notice=seconds}
 function chop(){
  if(world?.zone)return yardCommand('chop')
- if(!active||planning)return
+ if(!active||planning||world.arena)return
  if(net)return queueAction('chop')
  let tree=nearbyTree()
  if(!tree){say('Подойди к дереву');return}
@@ -686,7 +643,7 @@ function chop(){
  say('+2 древесины · Всего '+p.wood);save()
 }
 function build(){
- if(!active)return
+ if(!active||world.arena)return
  if(planning){planning=false;return}
  if(world.zone||world.chapter)return openYard('build')
  if(room()){say('Сначала выйди из дома');return}
@@ -735,6 +692,7 @@ function tick(dt){
    save()
   }
  }
+ Winter.tick(world,p,dt,say)
  const sheltered=chapterShelter(world,p)
  if(!sheltered)p.food=Math.max(0,p.food-dt*.72)
  if(!p.food&&!sheltered)p.hp-=dt*2
@@ -837,6 +795,15 @@ function cabin(h){
  d(-45,-17,90,4,roof[0]);d(-45,-17,90,2,roof[3]);d(-45,-17,90,1,roof[4])
  d(-45,7,90,4,'#302831');d(-45,7,90,1,roof[3])
  for(let x=-42;x<44;x+=12)d(x,-17,1,2,roof[1])
+ for(let j=0;j<2;j++){
+  const y=j?-16:-36
+  d(-44,y,88,4,'#e1f4ff')
+  for(let u=-43;u<43;u+=4){
+   d(u,y+4,4,2+Math.floor(r()*4),'#bed6ea')
+   if(r()<.38)d(u,y+6,1,7*r(),'#f9ffff')
+  }
+ }
+ d(-44,5,88,3,'#ecfbff')
  // Brick chimney and metal cap.
  for(let i=0;i<6;i++)d(22+i*2,-28+i,10,1,'#1f233562')
  d(20,-43,11,20,'#432d2c')
@@ -988,7 +955,7 @@ function treeImage(kind,scale,variant){
    const px=x+Math.floor(r()*3)-1,py=y-Math.round(s*.59)+1
    for(let j=-w;j<=w;j+=2){
     const a=Math.round(Math.sqrt(w*w-j*j)*.97+r()*1.5)
-    dot(px-a,py+j,2*a+1,2,colors[Math.max(0,tone-(j>1?1:0))])
+    dot(px-a,py+j,2*a+1,2,j<0?'#dceefa':colors[Math.max(0,tone-1)])
    }
    for(let j=0;j<6;j++){
     const a=px-Math.floor(r()*w),b=py-Math.floor(r()*w*.8)
@@ -1013,6 +980,14 @@ function treeImage(kind,scale,variant){
     dot(side*dx,y,2,2,colors[side<0?3:2])
     dot(side*(dx+1),y+2,2,1,colors[0])
    }
+  }
+ }
+ if(kind!==2)for(let j=0;j<4;j++){
+  const w=Math.round(s*(.39-.065*j)),base=-5-Math.round(s*j*.18)
+  const top=j===3?-s:base-w-3
+  for(let k=-w;k<=w;k++){
+   const y=Math.round(top+(base-top-2)*Math.abs(k)/w)
+   dot(k,y-1,1,2+Math.floor(r()*3),k>1?'#96b6ce':'#ecfbff')
   }
  }
  treeImages.set(key,img)
@@ -1041,6 +1016,7 @@ function depthList(){
  }
 }
 function drawActors(layer,a,b,visible){
+ campArt(visible,layer)
  for(const t of world.trophies)if(visible(t))layer.add(t.y-3,()=>trophyArt(t))
  for(const z of world.z)if(visible(z)){
   layer.add(z.y,()=>person(z,false))
@@ -1058,6 +1034,7 @@ function drawActors(layer,a,b,visible){
  layer.draw()
 }
 function draw(t){
+ if(world.arena)return drawArena(t)
  if(world.zone)return drawYard(t)
  if(!world.chapter&&$('nav').classList.contains('yard')){
   $('nav').classList.remove('yard');$('#forecast').hidden=$('#radar').hidden=true
@@ -1151,7 +1128,7 @@ function menu(title='',text='',label='НАЧАТЬ ВЫЛАЗКУ'){
  active=false;planning=false;release();resize()
  $('nav').hidden=true;$('main').hidden=false
  $('#logo').hidden=!!title;$('h1').hidden=!title;$('h1').textContent=title
- $('#caption').textContent=text||'Северка молчит. На свалку Мёртвой зоны прибыла электричка без машиниста.'
+ $('#caption').textContent=text||'В Северке первый снег. Найди укрытие и разведи костёр, пока не замёрз.'
  $('#go').innerHTML=icon('play')+label
  $('#yardStart').hidden=!!world?.chapter||!!world?.zone
  $('#new').hidden=!world||!!world.chapter||!!world.zone
@@ -1159,7 +1136,8 @@ function menu(title='',text='',label='НАЧАТЬ ВЫЛАЗКУ'){
  $('#network').hidden=$('#local').hidden||!/^https?:$/.test(location.protocol)
  $('#story').textContent=world?.chapter||world?.zone?'В МЕНЮ':'СЮЖЕТ · ГЛАВА 1'
  try{if(!world?.zone&&!world?.chapter&&localStorage.getItem('taiga-chapter-1'))$('#story').textContent='ПРОДОЛЖИТЬ СЮЖЕТ'}catch{}
- $('#tag').textContent=world?'ТАЙГА / СЕКТОР '+String(world.seed%100).padStart(2,'0'):'ТАЙГА / СЕКТОР 07'
+ $('nav').classList.remove('arena')
+ $('#tag').textContent=world?'ТАЙГА / СЕКТОР '+String(world.seed%100).padStart(2,'0'):'ТАЙГА / ЗИМА · 1.2.3'
 }
 function start(){
  landscape()
@@ -1267,7 +1245,11 @@ window.onpointerup=window.onpointercancel=e=>{
 window.onkeydown=e=>{
  if(!active||portrait)return
  if(!$('#bagPanel').hidden){if(e.code==='Escape')closeBag();return}
- if(!sheet&&reading===null&&!e.repeat){
+ if(world.arena&&!e.repeat){
+  if(e.code==='KeyG')return queueAction('grenade')
+  if(e.code==='KeyL')return queueAction('light')
+ }
+ if(!world.arena&&!sheet&&reading===null&&!e.repeat){
   if(e.code==='KeyF'&&!$('#search').hidden)return fieldMenu('search')
   if(e.code==='KeyI')return $('#bag').click()
  }
@@ -1282,7 +1264,7 @@ window.onkeydown=e=>{
  keys[e.code]=1
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
- if(e.code==='KeyE')planning?place():!$('#talk').hidden?interact():chop()
+ if(!world.arena&&e.code==='KeyE')planning?place():!$('#talk').hidden?interact():chop()
  if(e.code==='KeyB')build()
  if(e.code==='Escape')planning?build():pause()
 }
@@ -1304,19 +1286,21 @@ function frame(t){
    const dt=Math.min(.05,(t-last)/1000)
    if(net)networkFrame(dt)
    else tick(dt)
-   if(active){draw(t/1000);fieldHUD()}
+   if(active){draw(t/1000);temperatureHUD(t/1000);if(!world.arena)fieldHUD()}
   }
   if(!active&&t-lastSky>80){panorama(t/1000);lastSky=t}
  }
  last=t;requestAnimationFrame(frame)
 }
-requestAnimationFrame(frame)
 </script>
 <script src="chapter.js"></script>
 <script src="yard-art.js"></script>
 <script src="yard.js"></script>
+<script src="arena.js"></script>
+<script src="season.js"></script>
 <script src="rooms.js"></script>
 <script src="qr.min.js"></script>
 <script src="wifi.js"></script>
 <script src="coop.js"></script>
+<script>requestAnimationFrame(frame)</script>
 </html>

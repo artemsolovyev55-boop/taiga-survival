@@ -1,7 +1,8 @@
 'use strict'
 // A local host owns one isolated copy of the same simulation as the public server.
 function createRooms(core,Zone,{randomInt,tokenHex}){
-const {Field,fireWeapon,beginChapter,chapterAction,chapterTick,chapterShelter,blocked,unstick,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan}=core
+const arena=typeof module==='undefined'?Arena:require('./arena')
+const {Winter,Field,fireWeapon,beginChapter,chapterAction,chapterTick,chapterShelter,blocked,unstick,size,playerName,generateWorld,dist,clip,move,inside,clearShot,makePlan}=core
 const rooms=new Map()
 const recent=(r,now=Date.now())=>[...r.members.values()].filter(m=>now-m.seen<10000)
 function nearest(p,options,range){
@@ -59,12 +60,17 @@ function supplies(r,m,type){
 function action(r,m,type){
  const w=r.world,p=m.p
  if(p.hp<=0)return
+ if(w.arena){
+  const msg=arena.command(w,p,type)
+  if(msg)tell(m,msg)
+  return
+ }
  if(w.zone){
   const msg=Zone.action(w,p,type,recent(r).map(o=>o.p))
   if(msg)tell(m,msg)
   return
  }
- const reply=Field.action(w,p,type)
+ const reply=Winter.action(w,p,type)||Field.action(w,p,type)
  if(reply)return tell(m,reply)
  if(w.chapter&&typeof type==='string'&&type.startsWith('story:')){
   if(!chapterAction(w,p,type.slice(6)))return tell(m,'Подойди к текущей цели')
@@ -95,6 +101,7 @@ function step(r,dt,now){
  let live=recent(r,now)
  if(!live.length||r.state!=='play')return
  const w=r.world
+ if(w.arena)return arena.tick(r,live,dt,now,tell)
  if(w.zone){
   Zone.tick(w,live.map(m=>({p:m.p,input:now-m.seen<450?m.input:{},notify:msg=>tell(m,msg)})),dt)
   return
@@ -122,7 +129,7 @@ function step(r,dt,now){
   if(p.hp<=0){
    if(w.time<m.respawn)continue
    const base=w.houses.filter(h=>h.base).at(-1)
-   Object.assign(p,{x:base?.x??600,y:base?.y??600,hp:80,food:75,ammo:0})
+   Object.assign(p,{x:base?.x??600,y:base?.y??600,hp:80,food:75,temp:36.6,restUntil:0,ammo:0})
    Field.resupply(w,p,8)
    unstick(w,p)
    tell(m,'Ты снова в строю')
@@ -151,6 +158,7 @@ function step(r,dt,now){
   }else if(!sheltered)exposed.push(p)
   if(!sheltered)p.food=Math.max(0,p.food-dt*.72)
   if(!p.food&&!sheltered)p.hp-=dt*2
+  Winter.tick(w,p,dt,msg=>tell(m,msg))
   p.cd-=dt
   fireWeapon(w,p,input,endless)
  }
@@ -178,10 +186,16 @@ function enemyState(o){
 }
 function snapshot(r,m,rev){
  const w=r.world,players=recent(r)
- const data={chapter:w.chapter,mode:r.mode,day:r.day,code:r.code,state:r.state,id:m.p.id,leader:players[0]?.p.id,
+ const data={limit:r.limit,winter:w.winter,chapter:w.chapter,mode:r.mode,day:r.day,code:r.code,state:r.state,id:m.p.id,leader:players[0]?.p.id,
   players:players.map(a=>({...a.p,wait:Math.max(0,Math.ceil(w.zone?a.p.wait||0:a.respawn-w.time))})),
   event:m.event,message:m.message}
  Object.assign(data,{seed:w.seed,time:w.time,z:w.zone?[]:w.z.map(enemyState),trophies:w.trophies.filter(o=>dist(m.p,o)<540),wood:w.p.wood,n:w.p.n,rev:r.rev})
+ if(w.arena){
+  data.winner=r.winner
+  data.bombs=w.bombs
+  data.taken=w.loot.flatMap((o,i)=>o.until>w.time?[i]:[])
+  return data
+ }
  if(w.zone){
   data.zone=w.zone;data.wood=w.zone.stock.wood;data.rev=w.rev
   data.z=w.z.filter(o=>dist(m.p,o)<540).map(enemyState)
@@ -203,8 +217,11 @@ function handle(d){
   if(rooms.size>=32)return {error:'Сервер заполнен'}
   let code
   do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
-  r={code,world:generateWorld(randomInt(2**32)),members:new Map(),state:'play',rev:0}
-  r.mode=d.mode==='zone'?'zone':d.mode==='story'?'story':d.mode==='survival'?'survival':'mission'
+  const limit=d.mode==='arena'?(d.limit??16):4
+  if(!Number.isInteger(limit)||limit<2||limit>16)return {error:'Выбери от 2 до 16 мест'}
+  const seed=randomInt(2**32)
+  r={code,limit,world:d.mode==='arena'?arena.generate(seed):generateWorld(seed),members:new Map(),state:'play',rev:0}
+  r.mode=d.mode==='arena'?'arena':d.mode==='zone'?'zone':d.mode==='story'?'story':d.mode==='survival'?'survival':'mission'
   if(r.mode==='survival')survival(r)
   if(r.mode==='zone')r.world=Zone.generate(r.world.seed)
   if(r.mode==='story')beginChapter(r.world)
@@ -215,14 +232,15 @@ function handle(d){
  if(d.op==='create'||d.op==='join'){
   if(r.state!=='play')return {error:'Вылазка завершена'}
   if([...r.members.values()].some(a=>a.p.nick?.toLowerCase()===nick.toLowerCase()))return {error:'Этот никнейм уже занят. Придумай другой.'}
-  if(r.members.size>=4)return {error:'Все четыре места заняты'}
+  if(r.members.size>=r.limit)return {error:'Все места заняты · '+r.limit}
   let token=tokenHex()
-  let id=[1,2,3,4].find(i=>![...r.members.values()].some(a=>a.p.id===i))
+  let id=Array.from({length:r.limit},(_,i)=>i+1).find(i=>![...r.members.values()].some(a=>a.p.id===i))
   let p={...r.world.p,nick,cans:1,kits:0,scrap:0,plan:false,rifle:false,id,x:600+(id-1)*15}
   if(r.world.zone)Zone.initPlayer(p,id)
   const players=recent(r)
   const friend=players.find(a=>a.p.hp>0)
-  if(friend){
+  if(r.world.arena)arena.spawn(r.world,p,players.map(a=>a.p))
+  else if(friend){
    const spot=[16,-16,32,-32,0].map(offset=>({x:friend.p.x+offset,y:friend.p.y}))
     .find(o=>o.x>5&&o.x<(r.world.size||size)-5&&!blocked(r.world,o,false)&&
      players.every(a=>dist(a.p,o)>12)&&r.world.houses.every(h=>inside(o,h)===inside(friend.p,h)))
@@ -237,6 +255,7 @@ function handle(d){
  let m=r.members.get(d.token)
  if(!m)return {error:'Соединение истекло. Войди по коду снова.'}
  if(d.op==='leave'){
+  if(r.world.arena)for(const b of r.world.bombs)if(b.owner===m.p.id)b.owner=null
   r.members.delete(d.token)
   if(!r.members.size)rooms.delete(r.code)
   return {left:true}
@@ -263,7 +282,7 @@ function handle(d){
 function tick(){
   let now=Date.now()
   for(let r of rooms.values()){
-   for(let [key,m] of r.members)if(now-m.seen>60000)r.members.delete(key)
+   for(let [key,m] of r.members)if(now-m.seen>60000)handle({op:'leave',code:r.code,token:key})
    if(!r.members.size)rooms.delete(r.code)
    else step(r,1/30,now)
   }

@@ -1,7 +1,7 @@
 'use strict'
 // Shared simulation. The same rules run locally or on the room server.
 const Zone=(()=>{
- const {Crew,Field,fireWeapon,inside,move,clearShot,dist,clip,random,blocked,unstick,trainSite,inDoorPath,touchesSite}=typeof module==='undefined'?zoneCore:require('./core')
+ const {Winter,Crew,Field,fireWeapon,inside,move,clearShot,dist,clip,random,blocked,unstick,trainSite,inDoorPath,touchesSite}=typeof module==='undefined'?zoneCore:require('./core')
  const size=2400
  const people=[
   {x:1240,y:1200,name:'Марта',role:'Старшая смены',color:'#f5ad43'},
@@ -118,9 +118,9 @@ const Zone=(()=>{
  }
  // Keep the player's gear. Starting supplies may only fill remaining space.
  function enterChapter(p,previous,id=1){
-  const {pack=0,ammo=0,cans=0,kits=0}=previous
+  const {pack=0,ammo=0,cans=0,kits=0,sleepingBag=false,temp=36.6}=previous
   initPlayer(p,id)
-  Object.assign(p,{pack,ammo,cans,kits,seeds:0})
+  Object.assign(p,{pack,ammo,cans,kits,seeds:0,sleepingBag,temp,restUntil:0})
   for(const [k,n] of [['seeds',3],['ammo',24],['cans',2],['kits',1]]){
    if(p[k]<n)Field.give(p,k,n-p[k])
   }
@@ -178,7 +178,7 @@ const Zone=(()=>{
   for(const d of w.drops)if(!d.used)unstick(w,d,true)
  }
  const weather=w=>Math.floor((w.zone.clock-80+240*w.zone.day)/60)%4
- const climate=['Ясно','Дождь','Туман','Холод']
+ const climate=['Ясно','Снегопад','Туман','Холод']
  const home=w=>w.houses.find(h=>h.base)
  const near=(p,o,d=28)=>o&&dist(p,o)<=d
  const best=(p,list)=>list.reduce((a,b)=>a&&dist(p,a)<=dist(p,b)?a:b,null)
@@ -202,7 +202,7 @@ const Zone=(()=>{
   const a=house?47:fence?21:15,b=house?40:12
   const overlaps=(o,x,y)=>Math.abs(o.x-h.x)<a+x&&Math.abs(o.y-h.y)<b+y
   let reason=''
-  if(h.x<a+6||h.y<b+6||h.x>size-a-6||h.y>size-b-6||
+  if(w.winter?.camps.some(o=>overlaps(o,17,12))||h.x<a+6||h.y<b+6||h.x>size-a-6||h.y>size-b-6||
     w.houses.some(o=>overlaps(o,43,38))||[...people,train,s.radioPost,s.beacon].some(o=>overlaps(o,20,20))||overlaps(s.crash,67,38)||
     [...s.beds,...(s.gen?[s.gen]:[])].some(o=>overlaps(o,14,12))||s.fences.some(o=>overlaps(o,19,6))||
     s.workers.some(o=>touchesSite(o,h,type))||
@@ -260,7 +260,7 @@ const Zone=(()=>{
  }
  function action(w,p,cmd,players=[p]){
   if(p.hp<=0||typeof cmd!=='string')return ''
-  const reply=Field.action(w,p,cmd)
+  const reply=Winter.action(w,p,cmd)||Field.action(w,p,cmd)
   if(reply)return reply
   const s=w.zone,stock=s.stock,[verb,arg,round]=cmd.split(':'),i=Number(arg)
   const pay=key=>{
@@ -363,7 +363,7 @@ const Zone=(()=>{
    if(bed.growth<0){
     if(verb!=='plant')return 'Урожай уже собран'
     if(!p.seeds)return 'Нужны семена'
-    p.seeds--;bed.growth=0;bed.bonus=p.skills.farm;return ok('Посажено · Дождь ускоряет рост')
+    p.seeds--;bed.growth=0;bed.bonus=p.skills.farm;return ok('Посажено · Снегопад ускоряет рост')
    }
    if(bed.growth<60)return 'До урожая около '+Math.ceil((60-bed.growth)/growthRate(w,bed))+' с'
    if(verb!=='harvest')return 'Урожай созрел'
@@ -380,7 +380,7 @@ const Zone=(()=>{
    if(s.clock>=80){s.day++;renew(w,players)}
    s.nights=i+1;s.clock=80;s.slept=true
    for(const b of s.beds)if(b.growth>=0)b.growth=60
-   for(const o of players)if(o.hp>0){o.hp=100;o.food-=15}
+   for(const o of players)if(o.hp>0){o.hp=100;o.temp=36.6;o.food-=15}
    return ok('Утро · День '+s.day+' · Урожай созрел')
   }
   if(cmd==='train'&&near(p,train,38)){
@@ -437,7 +437,7 @@ const Zone=(()=>{
    if(p.hp<=0){
     p.wait-=dt
     if(p.wait<=0){
-     Object.assign(p,{x:base?.x??1200,y:base?.y??1200,hp:80,food:70,wait:0})
+     Object.assign(p,{x:base?.x??1200,y:base?.y??1200,hp:80,food:70,wait:0,temp:36.6,restUntil:0})
      if(p.ammo<8)Field.resupply(w,p,8-p.ammo)
      unstick(w,p)
     }
@@ -452,6 +452,7 @@ const Zone=(()=>{
    if(h?.base&&p.food>0)p.hp=Math.min(100,p.hp+dt*(warm?5:1))
    p.food=Math.max(0,p.food-dt*(weatherId===3&&!warm&&!h ? .53 : .26))
    if(!p.food)p.hp-=dt
+   Winter.tick(w,p,dt,notify,weatherId===3||weatherId===1)
    const item=h?h.loot.find(o=>near(p,o,12)):w.drops.find(o=>!o.used&&Math.abs(o.x-p.x)<13&&near(p,o,13))
    if(item){
     const k=h?['','ammo','cans','kits','metal'][item.k]:item.k,q=item.q||(k==='ammo'?8:k==='metal'?2:1)

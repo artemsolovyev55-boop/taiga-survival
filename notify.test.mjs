@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {announcement,publish} from './notify.mjs'
 import editions from './news.js'
 const patch=editions[0]
-// npm requires a hyphen before a letter suffix. The game displays 1.2.2s.
+// npm requires a hyphen before a letter suffix. The game displays 1.2.3.
 assert.equal(patch.version.replace(/(\d)([a-z])$/,'$1-$2'),JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version)
 assert.ok(announcement().length<4096)
 const env={TELEGRAM_BOT_TOKEN:'test-only',TELEGRAM_CHAT_ID:'-42',RELEASE_TAG:'v'+patch.version}
@@ -23,7 +23,7 @@ await assert.rejects(publish(env,async(url,params)=>{
 await publish(env,async(url,params)=>{
  const result=await fake(url,params)
  if(!params.method)return result
- return {json:async()=>({ok:true,result:{message_id:1,photo:[{}],caption:announcement()}})}
+ return {ok:true,json:async()=>({ok:true,result:{message_id:1,photo:[{}],caption:announcement()}})}
 },noop)
 assert.equal(calls.length,2)
 assert.equal(calls[1].params.method,'POST')
