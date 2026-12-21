@@ -156,7 +156,34 @@ aside{z-index:5}
 #pages #atlas{width:min(42vw,calc(93vh - 164px));min-width:120px}
 @media(max-height:400px){#pages .side p{font-size:13px;line-height:1.28;margin:5px 0}#pages .side h2{font-size:16px}#bookTabs{padding-top:4px}#pages{padding:7px 10px}}
 #newsButton{position:absolute;top:var(--bottom);right:var(--edge);background:#102427ef;color:#ffcf77;min-height:38px;font-size:13px;border-color:#ffc060a6;padding:0 12px}
-#newsButton:before{content:'';width:7px;height:7px;background:#ffa942;box-shadow:0 0 8px #f86e29}
+#newsButton.winter{display:grid;grid-template-columns:1fr auto;gap:4px 12px;min-width:min(36vw,292px);padding:9px 13px;text-align:left;background:linear-gradient(115deg,#0b2539fa,#174b62f5);border:1px solid #76cbde;box-shadow:inset 0 3px #beefff,0 4px #071e2b99}
+.winter .snowTitle{font-size:clamp(12px,1.8vw,17px);color:#e5faff}
+.winter .snowDate{color:#ffcb78;font-size:12px;letter-spacing:0;text-align:right}
+.winter .newsLink{align-self:center;text-align:right;color:#c7e9ef;font-size:11px;letter-spacing:0}
+.winter time{color:#abf4ff;font-size:clamp(14px,2vw,18px);letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+#winterNews{background:linear-gradient(155deg,#123650,#0d2535);border-bottom:2px solid #6298aa;padding:12px}
+#winterNews .cover{position:relative;overflow:hidden;border:1px solid #68adbf;background:#0a2335}
+#winterNews img{display:block;width:100%;height:auto}
+#winterNews .cover:after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/47px 71px,radial-gradient(circle,#caf2ffb3 1px,transparent 1.4px) 0 0/93px 53px;animation:flurries 7s linear infinite;opacity:.65}
+@keyframes flurries{to{background-position:47px 142px,0 53px}}
+@media(prefers-reduced-motion:reduce){#winterNews .cover:after{animation:none}}
+#winterNews .count{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;background:#0a2132;border-bottom:1px solid #386378;padding:8px 10px;color:#b9e2f1}
+#winterNews h2{color:#ffce86;margin:12px 0 5px}
+#winterNews p{margin:6px 0 0;font:500 clamp(13px,1.9vw,16px)/1.44 system-ui;color:#e3f7ff}
+#winterNews b{color:#90edff}
+#newsBox header{z-index:1}
+@media(min-aspect-ratio:3/2) and (max-height:520px){
+ #newsBox[open]{width:min(780px,95vw)}
+ #winterNews{display:grid;grid-template-columns:46% 1fr;gap:13px}
+ #winterNews h2{margin-top:0}
+ #winterNews .count{font-size:11px;justify-content:center;gap:4px 10px}
+ #winterNews p{font-size:13px;line-height:1.32}
+}
+@media(max-width:670px),(max-height:350px){
+ #newsButton.winter{min-width:0;gap:2px 6px;padding:6px 8px}
+ .winter .snowDate,.winter .newsLink{font-size:10px}
+ .winter time{font-size:12px}
+}
 #newsBox{color:var(--milk);background:#102427fa;width:min(620px,94vw);padding:0;max-height:92vh;border:2px solid #58776d;border-top:3px solid var(--gold);box-shadow:0 7px #071317;overflow:auto;overscroll-behavior:contain}
 #newsBox::backdrop{background:#031419aa}
 #newsBox,#newsBox *{touch-action:pan-y}
@@ -222,9 +249,25 @@ aside{z-index:5}
 </nav>
 <dialog id="newsBox" aria-labelledby="newsTitle">
  <header><span id="newsTitle">НОВОСТИ ИГРЫ</span><button id="newsClose">Закрыть ×</button></header>
+ <section id="winterNews" class="winter" aria-labelledby="snowHeading">
+  <div>
+   <div class="cover"><img src="winter-2026.jpg" width="1100" height="619" alt="Первый снег · 26 декабря 2026 года. Ночной привал у костра в заснеженной тайге."></div>
+   <div class="count"><span>26.12.2026 · 00:00 UTC+4</span><time role="timer" class="snowTimer"></time></div>
+  </div>
+  <div>
+   <h2 id="snowHeading">❄ Первый снег · Анонс 1.2.3</h2>
+   <p>26 декабря в тайгу придёт зима. В Северке побелеют крыши, а на свалке начнутся снегопады.</p>
+   <p><b>Следи за температурой тела.</b> В снегопад и сильный мороз ты остываешь быстрее. Ниже 35 °C на холоде начнёшь терять здоровье.</p>
+   <p><b>Готовься к ночлегу.</b> Разведи костёр из двух брёвен или поставь палатку из четырёх. В домах ищи спальный мешок. В тепле он поможет восстановить здоровье.</p>
+   <p><b>Ещё в планах патча</b> — арена «Ангар» на 2–16 игроков, пинг и регион сервера в меню комнаты.</p>
+  </div>
+ </section>
 </dialog>
 <main>
- <button id="newsButton">НОВОСТИ</button>
+ <button id="newsButton" class="winter" aria-haspopup="dialog">
+  <span class="snowTitle">❄ ПЕРВЫЙ СНЕГ</span><span class="snowDate">26.12.2026</span>
+  <time role="timer" class="snowTimer"></time><span class="newsLink">Новости ›</span>
+ </button>
  <small id="tag">ТАЙГА &nbsp;/&nbsp; СЕКТОР 07</small>
  <canvas id="logo" width="172" height="49" aria-label="Глухой эфир"></canvas>
  <h1 hidden></h1>
@@ -315,7 +358,26 @@ aside{z-index:5}
 'use strict'
 const $=s=>document.querySelector(s),c=$('#scene'),g=c.getContext('2d')
 const newsBox=$('#newsBox')
-$('#newsButton').textContent='НОВОСТИ · '+editions[0].version
+// The preview is independent of the installed game version and never triggers a release.
+const snowStart='2026-12-26T00:00:00+04:00'
+const snowDeadline=Date.parse(snowStart)
+const snowClocks=document.querySelectorAll('.snowTimer')
+for(const clock of snowClocks)clock.dateTime=snowStart
+$('#newsTitle').textContent='НОВОСТИ · '+editions[0].version
+function showSnowCountdown(){
+ const left=Math.max(0,Math.ceil((snowDeadline-Date.now())/1000))
+ const [d,h,m,s]=[Math.floor(left/86400),Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0'))
+ for(const clock of snowClocks)clock.textContent=left?d+'д '+h+':'+m+':'+s:'26 декабря'
+ if(!left){
+  clearInterval(snowInterval)
+  $('#newsButton').classList.remove('winter')
+  $('#newsButton').textContent='НОВОСТИ · '+editions[0].version
+  $('#winterNews time').hidden=true
+ }
+}
+const snowInterval=setInterval(showSnowCountdown,1000)
+showSnowCountdown()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)showSnowCountdown()})
 $('#newsButton').onclick=()=>{
  if(!newsBox.querySelector('article'))for(const {version,title,changes,game,cover} of editions){
   const card=document.createElement('article'),heading=document.createElement('h2'),list=document.createElement('ul')
