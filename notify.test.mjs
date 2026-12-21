@@ -45,6 +45,25 @@ assert.equal(calls.length,1)
 assert.equal(calls[0].params.method,'POST')
 assert.equal(JSON.parse(calls[0].params.body).text,'Глухой эфир · Дневник разработки\n\nТестируем Ренегатов.')
 assert.match(receipt,/№ 123/)
+const photo={...manual,DEV_NEWS:'/dev-photo /9j/2Q==\nАнгар'}
+calls.length=0
+for(const bad of ['/dev-photo','/dev-photo abc\nАнгар',photo.DEV_NEWS+'x'.repeat(1024)]){
+ await assert.rejects(publish({...photo,DEV_NEWS:bad},fake))
+}
+assert.equal(calls.length,0)
+const caption='Глухой эфир · Дневник разработки\n\nАнгар'
+const posted=await publish(photo,async(url,params)=>{
+ await fake(url,params)
+ return {json:async()=>({ok:true,result:{message_id:123,caption,photo:[{}]}})}
+})
+assert.match(posted,/№ 123/)
+assert.equal(calls.length,1)
+assert.ok(calls[0].url.endsWith('/sendPhoto'))
+const upload=calls[0].params.body
+assert.equal(upload.get('photo').type,'image/jpeg')
+assert.equal(upload.get('caption'),caption)
+assert.equal(upload.get('chat_id'),env.TELEGRAM_CHAT_ID)
+assert.equal(upload.has('message_id'),false)
 const edit={...manual,DEV_NEWS:'/release-photo v'+patch.version+' 7 /9j/2Q=='}
 calls.length=0
 for(const bad of ['',' v0 7 /9j/2Q==',' v'+patch.version+' 0 /9j/2Q==',' v'+patch.version+' 7 YWJj']){
