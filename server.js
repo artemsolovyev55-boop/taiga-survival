@@ -31,7 +31,7 @@ function serve(req,res){
    res.setHeader('Content-Disposition','attachment; filename="taiga-wifi.html"')
    return send(200,require('./offline.cjs')(),'text/html; charset=utf-8')
   }
-  const file=({'/arena.js':'arena.js','/season.js':'season.js','/rooms.js':'rooms.js','/wifi.js':'wifi.js','/qr.min.js':'qr.min.js','/news.js':'news.js','/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js','/zone.js':'zone.js','/yard.js':'yard.js','/yard-art.js':'yard-art.js'})[url]
+  const file=({'/update.js':'update.js','/arena.js':'arena.js','/season.js':'season.js','/rooms.js':'rooms.js','/wifi.js':'wifi.js','/qr.min.js':'qr.min.js','/news.js':'news.js','/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js','/zone.js':'zone.js','/yard.js':'yard.js','/yard-art.js':'yard-art.js'})[url]
   if(typeof file!=='string')return send(404,'{}')
   fs.readFile(path.join(__dirname,file),(err,data)=>{
    if(err)return send(404,'{}')
