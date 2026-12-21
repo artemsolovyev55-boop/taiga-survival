@@ -35,8 +35,6 @@ aside p{color:#b4c6bf;max-width:290px;margin:0 0 30px}
 #buttons{top:12px;right:var(--edge);display:flex;gap:8px}
 #buttons button{padding:0 10px}
 #quest{top:54px;left:var(--edge);color:#ffd070}
-#logbook{background:transparent;min-height:36px;margin:-8px -12px;padding:0 12px;border:0;letter-spacing:0;font:inherit}
-#logbook svg{width:16px;height:16px}
 #pad{bottom:var(--bottom);left:calc(var(--edge) + 10px);width:clamp(90px,29vh,140px);aspect-ratio:1;border:2px solid #fefae47d;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#17282a88 44%,#152126a8 45%,#13242760 49%)}
 #nub{width:44%;aspect-ratio:1;border-radius:50%;background:#faf0d7b8;border:3px solid #fff8df98;pointer-events:none}
 #tools{bottom:var(--bottom);right:calc(var(--edge) + 10px);display:flex;align-items:flex-end;gap:14px}
@@ -140,12 +138,17 @@ nav.yard #talk{max-width:32%;letter-spacing:0;padding:0 10px}
 #pages button{color:#ffda8c}
 #pages .primary{color:#132126}
 #pages .slot{background:#213638;border:1px solid #3a4b43;padding:6px 9px;justify-content:space-between}
+#pages .skillList .slot span{color:#ffcb70;min-width:28%}
 #pages .slot.active{border-left:4px solid #ffbd51}
 #pages .strip{flex-wrap:wrap;margin-top:8px}
 #pages .spread{align-items:flex-start;gap:14px}
 #pages canvas{position:static;width:clamp(74px,17vh,102px);height:auto;flex:none;border:2px solid #536e67}
-#pages #atlas{width:min(42vw,62vh);cursor:crosshair;touch-action:none}
+#pages #atlas{image-rendering:auto;cursor:crosshair;touch-action:none}
 #pages .side{flex:1}
+#crewList{display:grid;gap:4px}
+#crewList button{display:flex;justify-content:space-between;align-items:center;font-size:clamp(11px,1.8vw,15px);min-height:clamp(28px,8vh,40px);padding:3px 8px;background:#1a3235;border:1px solid #43635d}
+#crewList button span{color:#d3e2d4;text-align:right;font-size:.94em}
+#crewList button:active{border-color:var(--gold)}
 #feedback{padding:6px 12px;color:#a6d9cd;background:#0c1a1d;font-size:12px}
 @media(max-height:350px){#book button{min-height:32px;padding:3px 6px}#sheetBar{padding:3px 8px}#pages{padding:7px 10px}#forecast{font-size:10px}#logo{margin:1vh 0}#sideActions{margin-top:7px}nav.yard #channel{top:50px}#radar{top:51px}}
 @media(max-width:590px){#sideActions{gap:4px}#sideActions button{font-size:11px;padding:0 5px}#modes{gap:3px}#bookTabs{gap:3px}#bookTabs button{font-size:11px;padding:4px}#pages .slot{padding:4px}#pages .grid{gap:4px}nav.yard #channel{font-size:9px}#task{font-size:11px}}
@@ -165,13 +168,56 @@ aside{z-index:5}
 #newsBox li+li{margin-top:5px}
 #newsBox li::marker{color:#8ed8ac}
 @media(max-height:320px){#newsButton{top:6px;min-height:32px;font-size:11px}}
+#search{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);background:#143334;color:#ffe1a3;border:2px solid #ffc765;box-shadow:0 3px #8f4a27}
+#search.raised{bottom:calc(var(--bottom) + 52px)}
+.gear{display:flex;align-items:center;gap:12px;padding:8px 10px;background:#0b1b1f;margin:6px 0;color:#ffe1a1}
+.gear svg{width:32px;height:32px}
+.gear div{flex:1}
+.gear span{float:right;color:#c8ddd9}
+.gear i{display:block;height:8px;margin-top:5px;background:repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--slots) - 2px),#0b1b1f 0 calc(100% / var(--slots))),linear-gradient(90deg,var(--shade) var(--fill),#395251 0)}
+.victim{border-top:1px solid #597774;padding:7px 0 0;color:#f9cca0}
+.victim button{background:#ffbf55;color:#152129}
+#pack .bar{flex-wrap:wrap;gap:4px}
+#packMsg{margin-top:8px}
+@media(max-width:620px){#pack .bar button{font-size:11px;padding:3px 6px}}
+#fire{position:relative;touch-action:none}
+#fire.aiming{background:#713923e6;border-color:#ffc565;box-shadow:0 0 0 4px #ff99253a}
+#fire.aiming:after{position:absolute;content:'';inset:0;transform:rotate(var(--angle));background:#ffcf74;clip-path:polygon(82% 39%,98% 50%,82% 61%)}
+#local{border-color:#75af9a;color:#a7f2ce;background:#0e2928ee}
+#local svg{width:18px;height:18px}
+#sideActions{max-width:100%}
+#sideActions button{white-space:nowrap;letter-spacing:0;padding:0 clamp(6px,1.3vw,14px)}
+@media(max-width:720px){#sideActions{gap:5px}#sideActions button{font-size:clamp(10px,1.85vw,13px);padding:0 6px}#local svg{display:none}}
+@media(max-height:310px){#logo{max-height:14vh;object-fit:contain;object-position:left}#caption{margin-bottom:6px}#sideActions button,#actions button{min-height:34px}}
+#panel #wifiHint{color:#b4eace}
+#wifiHint a{padding:0 2px}
+#pairBox{padding:0;color:#ffefcf;background:#0e2427;border:2px solid #64947e;max-width:98vw;max-height:98vh;width:min(760px,96vw);overflow:auto}
+#pairBox::backdrop{background:#071418ef}
+#pairLayout{display:grid;grid-template-columns:min(44vw,89vh,350px) 1fr;padding:9px;gap:14px;align-items:center}
+#pairBox *{touch-action:pan-y}
+#wifiView{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);aspect-ratio:1;place-items:center;background:#142e31;border:1px solid #345658}
+#wifiQR,#wifiCamera{position:static;min-width:0;width:100%;height:auto;max-height:min(44vw,89vh,350px);object-fit:contain}
+#wifiCamera{aspect-ratio:1;object-fit:contain}
+#wifiPlaceholder{width:42%;height:auto;color:#79be9f}
+#wifiInfo{min-width:0;max-height:88vh;overflow-y:auto;padding-right:4px}
+#wifiStep{font-size:clamp(16px,2.4vw,20px);color:#ffd37c;margin:0}
+#pairBox p{font-size:clamp(12px,1.8vw,15px);margin:7px 0}
+#pairBox button{font-size:clamp(11px,1.8vw,14px);padding:5px 8px;min-height:38px;letter-spacing:0}
+#wifiButtons{display:flex;flex-wrap:wrap;gap:7px}
+#wifiButtons button{flex:auto}
+#wifiScan{width:100%;margin-bottom:3px}
+#wifiStatus{color:#a7eccb}
+#wifiManual{display:flex;gap:4px;margin:6px 0}
+#wifiText{flex:1;min-width:0;user-select:text;-webkit-user-select:text;background:#0a191b;color:#f8eaca;border:1px solid #709d85;font-size:16px}
+#wifiCancel{margin-top:5px;color:#ffdfa7}
+@media(orientation:portrait){#pairLayout{grid-template-columns:1fr}#wifiQR,#wifiCamera{max-height:90vw}}
 </style>
 <canvas id="scene"></canvas>
 <nav hidden><canvas id="radar" width="100" height="100" hidden aria-label="Карта"></canvas><div id="forecast" hidden></div><button id="talk" hidden>Говорить</button><button id="channel" aria-label="Комната и приглашение" hidden></button>
  <div id="hud"></div><div id="quest"></div>
  <div id="buttons"><button id="bag" hidden>РЮКЗАК</button><button id="build"></button><button id="pause" aria-label="Пауза"></button></div>
  <div id="pad"><div id="nub"></div></div>
- <div id="tools"><button id="chop" class="round"></button><button id="fire" class="round"></button><button id="place" class="round" hidden></button></div>
+ <button id="search" hidden>Обыскать</button><div id="tools"><button id="chop" class="round"></button><button id="fire" class="round"></button><button id="place" class="round" hidden></button></div>
  <div id="help"></div><div id="note" hidden></div>
 </nav>
 <dialog id="newsBox" aria-labelledby="newsTitle">
@@ -184,17 +230,19 @@ aside{z-index:5}
  <h1 hidden></h1>
  <p id="caption"></p>
  <div id="actions"><button id="go" class="primary"></button><button id="new" hidden>НОВЫЙ МИР</button></div>
- <div id="sideActions"><button id="story">СЮЖЕТ · ГЛАВА 1</button><button id="yardStart">ГЛАВА 2 · МУСОРЩИКИ</button><button id="network">ИГРА ПО СЕТИ</button></div>
+ <div id="sideActions"><button id="story">СЮЖЕТ · ГЛАВА 1</button><button id="yardStart">ГЛАВА 2 · МУСОРЩИКИ</button><button id="network">ИГРА ПО СЕТИ</button><button id="local"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9Q12 0 22 9M6 13Q12 7 18 13M10 17Q12 15 14 17" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="20" r="1.5"/></svg>ЛОКАЛЬНАЯ ИГРА</button></div>
 </main>
 <div id="radio" hidden>
  <section id="panel" role="dialog" aria-label="Игра по сети">
   <div class="top"><h2 id="radioTitle">Игра по сети</h2><button id="back">НАЗАД</button></div>
   <div id="connect">
-   <p>Выбери мир для 1–4 игроков или введи код друга.</p>
+   <p id="wifiHint" hidden>Откройте игру на всех телефонах и подключитесь к одной сети Wi-Fi или точке доступа. Хозяин тоже играет. <a id="offlineDownload" href="/taiga-wifi.html" download>Скачать для игры без интернета</a></p>
+   <p id="onlineHint">Выбери мир для 1–4 игроков или введи код друга.</p>
    <div id="modes"><button id="campaign">ГЛАВА 1</button><button id="zone">ГЛАВА 2</button><button class="chosen" id="survival">ВЫЖИВАНИЕ</button><button id="mission">РАДИОМАЧТА</button></div>
    <p id="modeHint">Без финала. Строй базы, ищи еду и создавай оружие.</p>
    <div class="row"><button id="host" class="primary">СОЗДАТЬ КОМНАТУ</button></div>
-   <div class="row"><input id="code" maxlength="6" placeholder="Код комнаты" inputmode="numeric" autocomplete="off" aria-label="Код комнаты"><button id="join">ВОЙТИ</button></div>
+   <div class="row" id="joinWifiRow" hidden><button id="joinWifi">ВОЙТИ ПО QR ИЛИ КОДУ</button></div>
+   <div class="row" id="joinCodeRow"><input id="code" maxlength="6" placeholder="Код комнаты" inputmode="numeric" autocomplete="off" aria-label="Код комнаты"><button id="join">ВОЙТИ</button></div>
   </div>
   <form id="nickname" hidden>
    <label for="nick">Никнейм игрока</label>
@@ -205,14 +253,37 @@ aside{z-index:5}
    <div id="roster"></div>
    <input id="invite" readonly aria-label="Приглашение">
    <p id="roomHint"></p>
-   <div class="row"><button id="copy">КОПИРОВАТЬ</button><button id="share" hidden>ПОДЕЛИТЬСЯ</button><button id="launch" class="primary">ВЕРНУТЬСЯ</button></div>
+   <div class="row"><button id="addWifi" hidden>ПРИГЛАСИТЬ ПО QR</button><button id="copy">КОПИРОВАТЬ</button><button id="share" hidden>ПОДЕЛИТЬСЯ</button><button id="launch" class="primary">ВЕРНУТЬСЯ</button></div>
   </div>
   <p id="status" role="status"></p>
  </section>
 </div>
+<dialog id="pairBox" aria-labelledby="wifiStep">
+ <div id="pairLayout">
+  <div id="wifiView">
+   <canvas id="wifiQR" hidden aria-label="QR-код соединения"></canvas>
+   <video id="wifiCamera" hidden autoplay playsinline muted></video>
+   <svg id="wifiPlaceholder" viewBox="0 0 32 32" aria-hidden="true" fill="none">
+    <path d="M2 10V2H10M22 2H30V10M30 22V30H22M10 30H2V22" stroke="currentColor" stroke-width="2" fill="none"/>
+    <path d="M6 6h8v8H6zM18 6h8v8h-8zM6 18h8v8H6zM18 18h4v4h-4zM22 22h4v4h-4z"/>
+   </svg>
+  </div>
+  <div id="wifiInfo">
+   <h2 id="wifiStep"></h2><p id="wifiHelp"></p>
+   <div id="wifiButtons">
+    <button id="wifiScan" class="primary">Сканировать QR</button>
+    <button id="wifiPhoto">Фото QR</button><button id="wifiCopy">Копировать код</button>
+    <button id="wifiPaste">Вставить код</button>
+   </div>
+   <input id="wifiFile" type="file" accept="image/*" hidden>
+   <div id="wifiManual" hidden><input id="wifiText" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Код Wi-Fi" placeholder="Код Wi-Fi" maxlength="12004"><button id="wifiApply">Готово</button></div>
+   <p id="wifiStatus" role="status"></p><button id="wifiCancel">Назад</button>
+  </div>
+ </div>
+</dialog>
 <div id="bagPanel" hidden>
  <section id="pack">
-  <div class="bar"><button id="itemsTab">Рюкзак</button><button id="craftTab">Создание</button><button id="chestTab">Сундук</button><button style="margin-left:auto" id="closeBag">Закрыть</button></div>
+  <div class="bar"><button id="itemsTab">Рюкзак</button><button id="craftTab">Создание</button><button id="chestTab">Сундук</button><button id="searchTab">Добыча</button><button id="discardTab">Выложить</button><button style="margin-left:auto" id="closeBag">Закрыть</button></div>
   <div id="materials"></div>
   <div id="inventory"></div>
   <div id="packMsg"></div>
@@ -378,40 +449,104 @@ const terrain=document.createElement('canvas')
 terrain.width=terrain.height=size
 let net=null,others=[],solo=null
 let world,p,active=false,planning=false,portrait=false,saveOK=true
-let fireTap=false,dx=0,dy=0,joy=null,shot=null,keys={},notice=0,flash=0,target=null,hurt=0
+let fireTap=null,dx=0,dy=0,joy=null,shot=null,keys={},notice=0,flash=0,target=null,hurt=0
 const saveKey='taiga-world-v3'
 function save(){
  if(!world||net)return
  try{localStorage.setItem(world.zone?yardKey:world.chapter?chapterKey:saveKey,JSON.stringify(world));saveOK=true}catch{saveOK=false}
 }
+// Bake the terrain once per map. Cosmetic randomness never consumes world generation draws.
 function paintGround(){
- terrain.width=terrain.height=world.size||size
- if(world.zone)return paintYard()
- let ctx=terrain.getContext('2d'),r=random(world.seed)
- const tile=(x,y,w,h,col)=>rect(x,y,w,h,col,ctx)
- tile(0,0,size,size,'#6e8849')
- for(let i=0;i<2000;i++){
-  let x=r()*size,y=r()*size,a=8+r()*55
-  let col=r()<.5?'#5c793e':'#79934f'
-  for(let j=0;j<5;j++)tile(x-r()*a*.5,y+j*6,a,6,col)
- }
- for(let i=0;i<48000;i++){
-  let x=r()*size,y=r()*size
-  tile(x,y,1+r()*4,1+r(),['#517040','#859f52','#658042','#92a850'][i%4])
-  if(i%27===0){tile(x,y,1,3,'#485e38');tile(x+2,y-1,1,3,'#485e38');tile(x,y,1,1,'#ffdb78')}
- }
- for(let a of world.roads){
-  for(let side of [0,1]){
-   function strip(x,y,w,h,col){side?tile(y,x,h,w,col):tile(x,y,w,h,col)}
-   for(let i=0;i<size;i+=4)strip(a-17-r()*4,i,36+r()*4,4,'#a89965')
-   strip(a-15,0,30,size,'#827961')
-   for(let j of [-9,7])strip(a+j,0,3,size,'#958666')
-   for(let i=0;i<1300;i++)strip(a-15+r()*29,r()*size,1+r(),2+r()*4,'#b3a078')
+ const n=world.size||size,yard=!!world.zone
+ terrain.width=terrain.height=n
+ const ctx=terrain.getContext('2d'),r=random(world.seed+34)
+ const tile=(x,y,w,h,k)=>rect(x,y,w,h,k,ctx)
+ const pick=a=>a[Math.floor(r()*a.length)]
+ const tones=yard?['#807052','#726348','#70654e','#877556','#706849','#796c52']:
+  ['#607e45','#6f8b49','#5c7845','#779348','#567544','#698746']
+ tile(0,0,n,n,yard?'#7b6c51':'#678446')
+ // Offset rows form low contrast, broken edges around patches of grass or earth.
+ for(let i=0;i<n*n/870;i++){
+  let x=r()*n,y=r()*n,w=10+r()*26,col=pick(tones)
+  for(const f of [.42,.74,.95,1,.85,.66,.34]){
+   tile(x-w*f+r()*8,y,2*w*f,4,col);y+=4
   }
  }
- for(let h of world.houses)if(!h.base){
-  tile(h.x-7,h.y+29,14,h.road-h.y-29,'#ae9663')
-  for(let i=0;i<35;i++)tile(h.x-8+r()*16,h.y+30+r()*(h.road-h.y-30),2,1,'#d0b779')
+ const flecks=yard?['#372b254a','#edd19947','#3a332b44','#5d4c393d']:['#ced9724a','#234b3f4d','#dce87c36','#36492b40']
+ for(let i=0;i<n*n/48;i++){
+  const x=r()*n,y=r()*n
+  tile(x,y,1+r()*4,1+r(),pick(flecks))
+  if(i%6===0)tile(x+4,y-2,2,1,pick(flecks))
+  if(i%18!==0)continue
+  if(r()<.26){
+   tile(x,y,7,2,'#19232555');tile(x+1,y-2,4,3,yard?'#605749':'#566450')
+   tile(x+1,y-2,3,1,yard?'#baa37c':'#a2ab76');tile(x+7,y-1,2,1,'#bdb68b')
+  }else{
+   const stem=yard?'#645237':'#42643b',tip=yard?'#cfa963':'#a5bf56'
+   tile(x,y,7,1,'#172a2844')
+   for(let j=0;j<3;j++){
+    const h=1+Math.floor(r()*3)
+    tile(x+j*2,y-h,1,h+1,stem);tile(x+j*2+j-1,y-h,1,1,tip)
+   }
+   if(!yard&&r()<.32){tile(x+1,y-3,2,1,'#f4cc68');tile(x+4,y-4,2,1,'#f9e3a8')}
+  }
+ }
+ for(const v of world.roads)for(const vertical of [true,false]){
+  const strip=(x,y,w,h,k)=>vertical?tile(v+x,y,w,h,k):tile(y,v+x,h,w,k)
+  for(let i=0;i<n;i+=3){
+   const a=17+r()*5
+   strip(-a,i,a+17+r()*5,3,yard?'#93805e':'#ac915e')
+   strip(-a-3,i,2,1,yard?'#b29864':'#988a51')
+  }
+  strip(-16,0,32,n,yard?'#48494b':'#94754f')
+  if(yard){
+   strip(-14,0,28,n,'#525357')
+   for(const a of [-11,7])strip(a,0,5,n,'#4d4d50')
+   for(let i=0;i<n;i+=16){
+    strip(-1,i,2,6+r()*4,'#c6a755')
+    for(const a of [-15,14])strip(a,i,1,9+r()*7,'#8e8877')
+    strip(-14+r()*25,i,3,3+r()*8,'#393d4255')
+    if(r()<.35){
+     let x=-12+r()*18
+     for(let j=0;j<6;j++){
+      strip(x,i+j*2,1,3,'#302e36');x+=r()<.6?1:-1
+     }
+    }
+   }
+  }else{
+   strip(-14,0,28,n,'#b39363')
+   for(const a of [-11,6]){
+    strip(a,0,6,n,'#9b7955');strip(a+1,0,4,n,'#a58459')
+    for(let i=0;i<n;i+=5){
+     strip(a+r()*3,i,2,2+r()*4,'#765c4266')
+     strip(a+5,i,1,2+r()*4,'#d7ad77')
+    }
+   }
+   for(let i=0;i<n;i+=9)strip(-4+r()*5,i,2+r()*4,5+r()*7,'#87774472')
+  }
+  for(let i=0;i<n*.65;i++){
+   strip(-17+r()*33,r()*n,1+r(),1+r()*3,r()<.5?'#231e2636':'#ffeba83b')
+  }
+ }
+ for(const x of world.roads)for(const y of world.roads){
+  if(yard){
+   tile(x-16,y-16,32,32,'#505054')
+   for(let j=0;j<4;j++)for(const a of [-21,18])tile(x-12+7*j,y+a,4,3,'#9b947e')
+  }else{
+   tile(x-18,y-16,36,32,'#ac875b')
+   for(const k of [-10,7]){
+    tile(x+k,y-17,4,34,'#835f474f');tile(x-19,y+k,38,4,'#835f474f')
+   }
+  }
+  for(let i=0;i<64;i++)tile(x-16+31*r(),y-16+31*r(),2,1,pick(flecks))
+ }
+ if(yard)paintRails(tile,n)
+ for(const h of world.houses)if(!h.base){
+  const end=yard?h.y+57:h.road-14
+  for(let y=h.y+29;y<end;y+=2){
+   tile(h.x-7-r()*2,y,15+r()*2,2,yard?'#a48c63':'#b49361')
+   tile(h.x-6+r()*11,y,1+r()*2,1,r()<.5?'#d4b37b':'#916f4c')
+  }
  }
 }
 function createWorld(){
@@ -420,7 +555,7 @@ function createWorld(){
 }
 function blueprint(){
  let plan=makePlan(world,p)
- if(net&&others.some(o=>inside(o,plan.h,5)))plan.blocked=true
+ if(net&&others.some(o=>inside(o,plan.h,10)))plan.blocked=true
  return plan
 }
 function room(){return world.houses.find(h=>inside(p,h))}
@@ -443,10 +578,10 @@ function chop(){
 function build(){
  if(!active)return
  if(planning){planning=false;return}
- if(world.zone)return openYard('build')
+ if(world.zone||world.chapter)return openYard('build')
  if(room()){say('Сначала выйди из дома');return}
  if(p.wood<6){say('Нужно 6 древесины. Сруби 3 дерева.',2.6);return}
- planning=true;shot=null;notice=0
+ planning=true;resetFire();notice=0
 }
 function place(){
  if(!active||!planning)return
@@ -462,11 +597,13 @@ function place(){
  p.wood-=6
  world.trees=world.trees.filter(t=>!inside(t,h,11))
  world.houses.push(h);planning=false
+ for(const t of world.trophies)unstick(world,t,true)
  say('База готова! Зелёный домик укажет путь назад.',4);save()
 }
 function tick(dt){
+ if(!$('#bagPanel').hidden)return
  if(world.zone)return yardTick(dt)
- if(reading!==null)return
+ if(reading!==null||sheet)return
  world.time+=dt;notice-=dt;flash-=dt;hurt-=dt;p.cd-=dt
  let x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  let y=dy+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp))
@@ -479,42 +616,40 @@ function tick(dt){
   if(home.base&&p.food>0)p.hp=Math.min(100,p.hp+dt*6)
   for(let item of home.loot)if(dist(item,p)<11){
    if(item.k===0)p.n++
-   if(item.k===1)p.ammo+=8
-   if(item.k===2)p.food=Math.min(100,p.food+45)
-   if(item.k===3)p.hp=Math.min(100,p.hp+35)
+   if(item.k&&!Field.give(p,['','ammo','cans','kits'][item.k],item.k===1?8:1)){
+    if(!(p.fullUntil>world.time)){p.fullUntil=world.time+3;say('Рюкзак полон')}
+    continue
+   }
    home.loot=home.loot.filter(i=>i!==item)
-   say(['Батарея · '+p.n+' / 3','+8 патронов','Консервы · Сытость '+Math.ceil(p.food),'Аптечка · Здоровье '+Math.ceil(p.hp)][item.k])
+   say(['Батарея · '+p.n+' / 3','+8 патронов','Консервы в рюкзаке','Аптечка в рюкзаке'][item.k])
    save()
   }
  }
  const sheltered=chapterShelter(world,p)
  if(!sheltered)p.food=Math.max(0,p.food-dt*.72)
  if(!p.food&&!sheltered)p.hp-=dt*2
+ const health=p.hp
  for(let z of world.z){
+  if(z.renegade){Field.fight(world,z,home||sheltered?[]:[p],dt);continue}
   z.cd-=dt
   if(home||sheltered)continue
   let d=dist(z,p)
   if(d<97&&d>8)move(world,z,(p.x-z.x)/d*dt*21,(p.y-z.y)/d*dt*21,true)
-  if(d<10&&z.cd<=0){p.hp-=10;z.cd=1;hurt=.22}
+  if(d<10&&z.cd<=0&&clearShot(world,p,z)){p.hp-=10;z.cd=1;hurt=.22}
  }
- if(!home&&!planning&&(fireTap||shot!==null||keys.Space)&&p.cd<=0){
-  let z=nearest(world.z.filter(o=>dist(o,p)<102&&clearShot(world,p,o)))
-  if(z&&(p.ammo||dist(z,p)<18)){
-   let melee=dist(z,p)<18
-   if(!melee)p.ammo--
-   p.face=Math.sign(z.x-p.x)||1;p.cd=melee?.45:.24;flash=.1;target={...z}
-   if(--z.hp<=0)world.z=world.z.filter(o=>o!==z)
-  }
- }
- fireTap=false
+ if(p.hp<health)hurt=.22
+ fireWeapon(world,p,{x,y,...fireInput()})
+ if(p.shot){target=p.shot;flash=.05}
  if(world.chapter)chapterTick(world,[p],dt)
  if(p.hp<=0)finish('Связь потеряна')
  else if(p.n===3&&dist(p,world.tower)<17)finish('Сигнал принят!')
 }
 function loot(o){
  let {x,y,k}=o
+ rect(x-5,y+2,14,4,'#20202466')
  rect(x-6,y-3,13,7,'#322b28')
  if(k===4){
+  rect(x-6,y-5,12,9,'#2d323d');rect(x-4,y-8,9,4,'#2d323d')
   rect(x-5,y-3,10,6,'#78929d');rect(x-6,y-4,9,2,'#d7e3e1');rect(x-3,y-7,7,3,'#a5bac1');return
  }
  if(k===5){
@@ -525,28 +660,117 @@ function loot(o){
   rect(x-5,y-7,10,11,'#ffb838');rect(x-2,y-9,4,2,'#ffed93')
   rect(x-3,y-3,6,2,'#493126');rect(x-1,y-5,2,6,'#493126')
  }else if(k===1){
+  rect(x-5,y-7,11,11,'#443128')
   for(let i=-1;i<=1;i++){rect(x+3*i-1,y-5,2,8,'#e99e38');rect(x+3*i-1,y-6,2,3,'#ffec9b')}
  }else if(k===2){
-  rect(x-5,y-6,10,10,'#c9ddcd');rect(x-5,y-4,10,6,'#509a62');rect(x-3,y-3,5,4,'#e5e483')
+  rect(x-6,y-7,12,12,'#273330');rect(x-5,y-6,10,10,'#c9ddcd');rect(x-5,y-4,10,6,'#509a62');rect(x-3,y-3,5,4,'#e5e483')
  }else{
-  rect(x-6,y-6,13,10,'#c8503c');rect(x-1,y-5,3,8,'ivory');rect(x-4,y-2,9,2,'ivory')
+  rect(x-3,y-9,7,3,'#392528');rect(x-7,y-7,15,12,'#51282a')
+  rect(x-6,y-6,13,10,'#c8503c');rect(x-6,y-6,13,1,'#ff8962');rect(x-1,y-5,3,8,'ivory');rect(x-4,y-2,9,2,'ivory')
  }
 }
+const roofImages=new Map()
+function cabin(h){
+ const style=h.roof,variant=(h.x+7*h.y)&3,lit=h.base&&(!world.zone||world.zone.power)
+ const key=style*8+variant*2+Number(!!lit)
+ if(roofImages.has(key))return roofImages.get(key)
+ const roof=[
+  ['#612f28','#984331','#b95438','#d67546','#ed9c61'],
+  ['#283746','#415264','#566e7d','#718897','#a1b3b5'],
+  ['#624332','#886042','#ab7646','#c49054','#e7b771'],
+  ['#173e40','#1c564d','#267564','#42937a','#85bf90']
+ ][style]
+ const img=document.createElement('canvas'),r=random(315+key*3197)
+ img.width=104;img.height=98
+ const ctx=img.getContext('2d')
+ const d=(x,y,w,b,k)=>rect(x+46,y+56,w,b,k,ctx)
+ // Deep eaves, overlapping siding and recessed panes.
+ d(-38,6,85,29,'#1b202666');d(-33,-27,84,59,'#1a232340')
+ d(-40,0,80,31,'#412c29')
+ for(let j=0;j<5;j++){
+  const y=10+j*4
+  d(-39,y,78,3,j%2?'#965a3b':'#a66a42')
+  d(-39,y,78,1,'#c48551')
+  for(let k=0;k<8;k++)d(-39+r()*71,y+1,2+4*r(),1,'#5e362b8c')
+  for(const a of [-40,36]){
+   d(a,y,5,3,'#654134');d(a,y,3,2,'#ac7045')
+  }
+ }
+ d(-40,8,80,6,'#281f2a88');d(33,10,7,20,'#251d244a')
+ for(const a of [-25,25]){
+  d(a-8,11,17,15,'#49302a');d(a-7,12,15,12,'#c58a56');d(a-6,13,13,11,'#443634')
+  for(const u of [-5,1]){
+   d(a+u,14,5,9,lit?'#ffbf45':'#466177')
+   d(a+u,16,5,7,lit?'#ffe481':'#6899a1')
+   d(a+u,21,5,2,lit?'#fff5b4':'#92b9b2')
+   for(let j=0;j<3;j++)d(a+u+1+j,17-j,2,1,lit?'#fff0a5':'#b0d7c6')
+  }
+  d(a-6,18,13,1,'#584235');d(a-9,24,19,3,'#52372c');d(a-9,24,19,1,'#ebb972')
+ }
+ d(-12,10,24,21,'#51312a');d(-10,11,20,20,'#191a21')
+ d(-9,12,4,18,'#8e4f32');d(-8,13,1,16,'#b66f40');d(-6,21,1,2,'#e3b857')
+ d(-5,29,15,1,'#3a2a27');d(8,12,2,18,'#382629')
+ d(12,14,3,5,'#402e2c');d(12,15,2,2,lit?'#ffea8a':'#d99d57')
+ // Stagger the shingles, with a warmer highlight along the roof ridge.
+ d(-44,-36,88,46,'#2c2628')
+ for(let i=0;i<11;i++){
+  const y=-35+4*i,bright=i<5?3:2
+  d(-43,y,86,4,roof[0])
+  for(let u=-43-(i%2)*6;u<43;u+=12){
+   const x=Math.max(-43,u),w=Math.min(u+11,43)-x
+   const shade=bright-(r()<.21?1:0)
+   d(x,y,w,3,roof[shade]);d(x,y,Math.ceil(w*(.28+r()*.65)),1,roof[shade+1])
+   if(w>6)d(x+2+r()*(w-5),y+2,3,1,'#191c2b33')
+  }
+ }
+ for(const x of [-44,42]){d(x,-35,2,44,roof[0]);d(x,-35,1,42,roof[3])}
+ d(-45,-17,90,4,roof[0]);d(-45,-17,90,2,roof[3]);d(-45,-17,90,1,roof[4])
+ d(-45,7,90,4,'#302831');d(-45,7,90,1,roof[3])
+ for(let x=-42;x<44;x+=12)d(x,-17,1,2,roof[1])
+ // Brick chimney and metal cap.
+ for(let i=0;i<6;i++)d(22+i*2,-28+i,10,1,'#1f233562')
+ d(20,-43,11,20,'#432d2c')
+ for(let i=0;i<5;i++){
+  d(21,-40+i*3,9,2,'#a75238');d(21,-40+i*3,i%2?3:6,2,'#d68750')
+ }
+ d(19,-44,13,5,'#4e3830');d(19,-44,13,3,'#c78555');d(21,-43,9,2,'#30272b')
+ if(h.base){
+  d(-24,-55,2,31,'#412f28');d(-22,-55,16,11,'#1c5e51')
+  d(-16,-53,3,7,'#ffecbf');d(-18,-51,7,3,'#ffecbf')
+ }
+ roofImages.set(key,img)
+ return img
+}
 function house(h,open){
- let {x,y}=h
- const roof=[['#893e31','#b95438','#e88650'],['#374959','#556978','#819195'],['#796045','#af8251','#d8a35d'],['#215a55','#297a68','#67ae86']][h.roof]
- rect(x-41,y-30,87,64,'#24302bc0')
- rect(x-40,y-30,80,60,'#3c3029')
+ const {x,y}=h
  if(open){
+  rect(x-41,y-30,87,64,'#24302bc0')
+  rect(x-40,y-30,80,60,'#3c3029')
+  rect(x-39,y-30,78,2,'#a26a43')
+  for(const a of [-39,36]){
+   rect(x+a,y-28,3,57,'#75503a');rect(x+a,y-28,1,57,'#ba834e')
+   for(let i=0;i<5;i++)rect(x+a,y-28+i*12,3,1,'#483128')
+  }
   for(let i=0;i<13;i++){
-   rect(x-36,y-26+i*4,72,4,i%2?'#a57a52':'#b18a61')
-   rect(x-33+(17*i)%59,y-26+i*4,1,4,'#876044')
+   const v=y-26+i*4
+   rect(x-36,v,72,4,i%2?'#a27349':'#af8054')
+   rect(x-36,v,72,1,'#70442f77')
+   for(let j=0;j<3;j++){
+    const u=x-35+(j*24+i*13)%70
+    rect(u,v,1,4,'#71452c99')
+    rect(u+1,v+1,Math.min(x+35-u,6),1,'#e3ae7077')
+   }
   }
   rect(x-10,y+25,20,7,'#cca372')
-  rect(x-36,y-26,72,3,'#644535')
+  rect(x-36,y-26,72,3,'#644535');rect(x-36,y-23,72,4,'#301e2244')
+  rect(x-36,y-26,3,52,'#37262255');rect(x+33,y-26,3,52,'#37262244')
+  for(let j=-7;j<=12;j+=3)rect(x-16,y+j,32,1,'#eed09a')
   rect(x-14,y-8,28,21,h.base?'#31665b':'#8c4434')
   rect(x-12,y-6,24,17,'#d7985d')
   rect(x-11,y-5,22,15,h.base?'#386957':'#a45137')
+  for(let a of [-8,8])for(let b of [-3,6]){
+   rect(x+a-1,y+b+1,3,1,'#e0ad6b');rect(x+a,y+b,1,3,'#e0ad6b')
+  }
   rect(x-9,y-22,18,8,'#493a2e');rect(x-8,y-24,16,7,'#68493a')
   rect(x-6,y-22,5,3,'#ead6a4')
   if(h.base){
@@ -557,33 +781,63 @@ function house(h,open){
    rect(x+12,y+7,17,12,'#452d23');rect(x+13,y+8,15,4,'#ffb549');rect(x+13,y+13,15,5,'#aa632b');rect(x+19,y+11,3,4,'#ffe091')
   }
   for(let item of h.loot)loot(item)
- }else{
-  for(let i=0;i<6;i++)rect(x-39,y+6+i*4,78,3,i%2?'#815037':'#975d3e')
-  for(let a of [-25,25]){
-   rect(x+a-8,y+12,16,13,'#442d26')
-   rect(x+a-6,y+13,12,10,h.base?'#ffbf48':'#8bc2c1')
-   rect(x+a-1,y+13,2,10,'#413331');rect(x+a-6,y+17,12,2,'#413331')
-   rect(x+a-9,y+24,18,2,'#d39b66')
-  }
-  rect(x-10,y+10,20,21,'#221e20');rect(x-10,y+10,5,20,'#5f372c')
-  rect(x-44,y-35,88,44,'#432c2b')
-  for(let i=0;i<11;i++){
-   rect(x-43,y-35+i*4,86,3,i<5?roof[2]:roof[1])
-   rect(x-43,y-32+i*4,86,1,roof[0])
-   for(let j=0;j<4;j++)rect(x-42+j*21+i%2*10,y-35+i*4,1,3,roof[0])
-  }
-  rect(x-45,y-17,90,3,roof[0]);rect(x-45,y-18,90,1,roof[2])
-  rect(x+21,y-42,9,18,'#674139');rect(x+19,y-44,13,5,'#473432')
-  if(h.base){
-   rect(x-24,y-55,2,31,'#412f28');rect(x-22,y-55,16,11,'#1c5e51')
-   rect(x-16,y-53,3,7,'white');rect(x-18,y-51,7,3,'white')
-  }
+ }else g.drawImage(cabin(h),x-46,y-56)
+ rect(x-11,y+30,22,5,'#523529')
+ for(let i=0;i<2;i++){
+  rect(x-11,y+30+3*i,22,2,'#a97648')
+  rect(x-11,y+30+3*i,22,1,'#d8a463')
  }
- rect(x-11,y+30,22,3,'#714932')
- rect(x-11,y+33,22,2,'#c39868')
  for(let j=0;j<3;j++)rect(x-2*j-1,y+35+j*2,4*j+2,2,h.base?'#7bffb5':'#ffce60')
 }
+const packColors=['#ba884f','#6ab59f','#849ec6']
+function packArt(o){
+ const level=o.pack||0,w=5+level
+ rect(-6-w,-13-level,w+1,10+level,'#20272b')
+ rect(-5-w,-12-level,w-1,8+level,packColors[level])
+ rect(-5-w,-9,w-1,1,'#3b3e39')
+ rect(-4-w,-10,2,2,'#f8d07d')
+}
+function renegadeArt(z){
+ g.save();g.translate(Math.round(z.x),Math.round(z.y));g.scale(z.face||1,1)
+ const step=Math.sin(world.time*12)>0&&!z.aim&&z.cd<=0?2:0
+ rect(-8,-2,16,5,'#201f22aa')
+ rect(-5,-6,4,7-step,'#1c2226');rect(1,-6,4,5+step,'#26262b')
+ rect(-8,-14,14,10,'#191e27');rect(-6,-13,11,7,'#52505a')
+ rect(-8,-14,4,8,'#6b5543');rect(-6,-12,4,3,'#da3c37')
+ rect(-5,-21,11,9,'#171c26');rect(-6,-21,11,5,'#373541')
+ rect(-4,-23,8,2,'#56525a');rect(-6,-20,12,2,'#d94c37')
+ rect(-2,-18,8,2,'#eca66b');rect(1,-18,2,2,'#241f25')
+ rect(-4,-15,9,3,'#951f2b');rect(-3,-13,4,2,'#d34137')
+ rect(-3,-10,17,3,'#181e24');rect(10,-11,5,1,'#45404b')
+ rect(-2,-9,4,3,'#a86b40');rect(6,-9,3,3,'#b67e55');rect(4,-8,2,4,'#191f24')
+ if(z.shot)rect(15,-11,5,4,'#fff0a1')
+ g.restore()
+ if(z.shot)line(z.x+z.face*13,z.y-9,z.shot.x,z.shot.y-9,'#ff815e')
+}
+function trophyArt(t){
+ const {x,y}=t,red=t.source==='renegade',gear=t.items.pack
+ rect(x-10,y-2,20,5,'#20191d88')
+ if(t.source!=='supplies'){
+  rect(x-10,y-5,17,6,red?'#45414d':'#69433c')
+  rect(x-12,y-5,5,5,red?'#b92c34':'#8fa36f')
+  rect(x+7,y-6,5,3,'#27272b');rect(x+7,y-1,6,2,'#27272b')
+ }
+ rect(x-5,y-9,11,10,'#1d2123');rect(x-3,y-11,6,3,'#25272a')
+ rect(x-4,y-8,9,8,gear?packColors[gear]:'#98713f')
+ rect(x-4,y-6,9,1,'#443733');rect(x-1,y-7,3,3,'#ffeeb1')
+ const top=y-16+Math.round(Math.sin(world.time*4))
+ for(let i=0;i<3;i++)rect(x-3+i,top+i,7-2*i,1,gear?'#9ae3ff':'#ffce60')
+}
+function weaponArt(o){
+ const hit=o.shot
+ g.save();g.translate(0,-9)
+ if(hit)g.rotate(Math.atan2(hit.y-o.y,(hit.x-o.x)*o.face))
+ rect(-1,-1,11,3,'#302b29');rect(2,-1,4,3,'#f5bb7b');rect(8,-1,o.rifle?10:5,2,'#1a2726')
+ if(hit&&dist(o,hit)>18)rect(o.rifle?18:13,-1,3,3,'#ffec93')
+ g.restore()
+}
 function person(o,hero){
+ if(o.renegade)return renegadeArt(o)
  if(world.zone)return survivor(o,hero)
  let {x,y}=o
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(hero?o.face:p.x<x?-1:1,1)
@@ -594,49 +848,131 @@ function person(o,hero){
  rect(-4,-17,9,7,hero?'#f1bc86':'#b2c37c')
  rect(-5,-19,10,4,hero?'#273841':'#465739');rect(2,-14,2,2,hero?'#221e1e':'#ac291f')
  if(hero){
-  rect(-5,-18,10,2,'#547175');rect(-7,-11,4,7,'#614734')
-  rect(-1,-9,11,3,'#302b29');rect(2,-9,3,3,'#f5bb7b');rect(8,-9,o.rifle?10:5,2,'#1a2726')
+  rect(-5,-18,10,2,'#547175');packArt(o)
+  weaponArt(o)
  }else rect(3,-9,5,3,'#99a864')
  g.restore()
 }
+// Reuse a limited set of pixel sprites, including shadows. The anchor stays at the trunk.
+const treeImages=new Map()
+function treeImage(kind,scale,variant){
+ const key=kind*100+scale*4+variant
+ if(treeImages.has(key))return treeImages.get(key)
+ const img=document.createElement('canvas')
+ img.width=50;img.height=46
+ const ctx=img.getContext('2d'),r=random(913+key*7001)
+ const dot=(x,y,w,h,k)=>rect(x+19,y+40,w,h,k,ctx)
+ const colors=[
+  ['#153934','#1d5046','#276451','#37805c','#63a169'],
+  ['#1e4031','#28563b','#376f42','#588942','#8bb34e'],
+  ['#284634','#3c6037','#587c37','#82a13e','#b3c953']
+ ][kind]
+ const s=scale
+ for(let j=0;j<4;j++)dot(-8+j*4,-1-j*2,18-j,4,'#11292430')
+ dot(-5,-1,12,3,'#1c2a2777')
+ dot(-2,-17,5,18,'#382b26');dot(-1,-16,2,16,'#915734');dot(-1,-7,1,4,'#c18348')
+ dot(-3,0,2,1,'#543825');dot(2,0,2,1,'#49362e')
+ if(kind===2){
+  // Clustered leaves, lit from the upper left.
+  for(const [x,y,w,tone] of [[0,0,10,0],[6,-4,7,1],[-6,-4,7,1],[1,-10,8,2],[-5,-10,6,3],[5,-2,5,2],[-5,-1,6,2],[0,-6,5,3]]){
+   const px=x+Math.floor(r()*3)-1,py=y-Math.round(s*.59)+1
+   for(let j=-w;j<=w;j+=2){
+    const a=Math.round(Math.sqrt(w*w-j*j)*.97+r()*1.5)
+    dot(px-a,py+j,2*a+1,2,colors[Math.max(0,tone-(j>1?1:0))])
+   }
+   for(let j=0;j<6;j++){
+    const a=px-Math.floor(r()*w),b=py-Math.floor(r()*w*.8)
+    dot(a,b,2+r()*3,1+r()*2,colors[Math.min(4,tone+1)])
+   }
+  }
+ }else{
+  for(let j=0;j<4;j++){
+   const w=Math.round(s*(.39-.065*j)),base=-5-Math.round(s*j*.18)
+   const top=j===3?-s:base-w-3
+   for(let k=-w;k<=w;k++){
+    const slope=Math.abs(k)/w
+    const a=Math.round(top+(base-top-2)*slope)
+    const b=base+Math.floor(r()*3)-Math.floor((1-slope)*2)
+    dot(k,a,1,b-a+1,colors[0])
+    dot(k,a,1,Math.max(1,b-a-1),colors[k>0?1:2])
+    if(k<1||r()<.3)dot(k,a,1,1+r()*2,colors[k<1?3:2])
+    if(k<=0&&r()<.45)dot(k,a,2,1,colors[4])
+   }
+   for(let k=0;k<w;k++){
+    const side=k%2?-1:1,dx=Math.floor(r()*w*.8),y=base-3-Math.floor(r()*(w-dx)*.6)
+    dot(side*dx,y,2,2,colors[side<0?3:2])
+    dot(side*(dx+1),y+2,2,1,colors[0])
+   }
+  }
+ }
+ treeImages.set(key,img)
+ return img
+}
 function drawTree(t){
- let {x,y,s}=t
- if(t.cut){rect(x-4,y-3,9,5,'#70422b');rect(x-4,y-4,9,3,'#cc9a5c');return}
- if(Math.abs(x-p.x)<14&&y>p.y-2&&y-p.y<s+12)g.globalAlpha=.4
- rect(x-9,y-2,21,5,'#263f3270')
- if(t.kind===2){
-  rect(x-2,y-18,5,19,'#573723')
-  rect(x-11,y-23,22,16,'#304d32');rect(x-13,y-22,25,11,'#4e712f');rect(x-9,y-29,16,18,'#749237')
-  rect(x-6,y-31,10,5,'#a8b34e');rect(x-11,y-24,6,6,'#96ac40');rect(x+4,y-19,6,4,'#829b37')
- }else pine(x,y,s,'#183e35',t.kind?'#336645':'#286054',t.kind?'#659145':'#458667')
- g.globalAlpha=1
+ const {x,y,s}=t
+ if(t.cut){
+  rect(x-5,y-1,13,4,'#232a2877');rect(x-4,y-4,9,6,'#503728')
+  rect(x-3,y-1,2,3,'#855a35');rect(x-4,y-4,9,3,'#e1aa61')
+  rect(x-2,y-3,5,1,'#ae693e');return
+ }
+ const scale=24+Math.round((s-22)/4)*3
+ const fade=Math.abs(x-p.x)<16&&y>p.y-2&&y-p.y<s+12
+ if(fade)g.globalAlpha=.4
+ g.drawImage(treeImage(t.kind,scale,(x+y*7)&3),x-19,y-40)
+ if(fade)g.globalAlpha=1
+}
+// Paint in ground order. The base of a closed wall or tree covers anyone behind it.
+// Interior floors go underneath all actors when the local player enters.
+function depthList(){
+ const sprites=[]
+ return {
+  add(y,paint){sprites.push({y,paint})},
+  draw(){sprites.sort((l,r)=>l.y-r.y);for(const s of sprites)s.paint()}
+ }
+}
+function drawActors(layer,a,b,visible){
+ for(const t of world.trophies)if(visible(t))layer.add(t.y-3,()=>trophyArt(t))
+ for(const z of world.z)if(visible(z)){
+  layer.add(z.y,()=>person(z,false))
+  if(z.renegade)layer.add(Infinity,()=>{
+   const label=z.aim?'! Ренегат !':'Ренегат'
+   g.font='bold 8px monospace'
+   const w=Math.ceil(g.measureText(label).width)+6
+   rect(z.x-w/2,z.y-39,w,11,z.aim?'#b83229':'#251b22')
+   g.fillStyle=z.aim?'#fff5b2':'#ff9282';g.fillText(label,Math.round(z.x-w/2+3),Math.round(z.y-31))
+   for(let i=0;i<3;i++)rect(z.x-9+i*6,z.y-28,5,2,i<z.hp?'#fd5a4a':'#322d30')
+  })
+ }
+ if(net)drawTeam(a,b,layer)
+ if(p.hp>0)layer.add(p.y,()=>person(p,true))
+ layer.draw()
 }
 function draw(t){
  if(world.zone)return drawYard(t)
- if($('nav').classList.contains('yard')){
+ if(!world.chapter&&$('nav').classList.contains('yard')){
   $('nav').classList.remove('yard');$('#forecast').hidden=$('#radar').hidden=true
-  $('#bag').hidden=!endless()
+  $('#bag').hidden=false
  }
  let a=c.width>>1,b=c.height>>1,home=room()
  g.save();g.translate(a-Math.round(p.x),b-Math.round(p.y))
  rect(p.x-a-2,p.y-b-2,c.width+4,c.height+4,'#244553')
  g.drawImage(terrain,0,0)
  let visible=o=>Math.abs(p.x-o.x)<a+55&&Math.abs(p.y-o.y)<b+60
- for(let tree of world.trees)if(!tree.removed&&visible(tree))drawTree(tree)
- for(let h of world.houses)if(visible(h))house(h,h===home)
- mast(world.tower.x,world.tower.y,65,t)
- if(world.chapter)drawChapter(home,t)
+ const layer=depthList()
+ for(const tree of world.trees)if(!tree.removed&&visible(tree))layer.add(tree.y,()=>drawTree(tree))
+ for(const h of world.houses)if(visible(h))layer.add(h===home?h.y-30:h.y+29,()=>house(h,h===home))
+ layer.add(world.tower.y,()=>mast(world.tower.x,world.tower.y,65,t))
+ if(world.chapter)drawChapter(home,t,layer)
+ drawActors(layer,a,b,visible)
  let plan
  if(planning){
   plan=blueprint()
   let {x,y}=plan.h
-  g.globalAlpha=.62;house(plan.h,false);g.globalAlpha=1
+  g.save();g.globalAlpha=.55;house(plan.h,false);g.restore()
   g.strokeStyle=plan.blocked?'#ff5340':'#97ff9c';g.lineWidth=2;g.strokeRect(x-41,y-36,82,69)
  }
- for(let z of world.z)if(visible(z))person(z,false)
- if(net)drawTeam(a,b)
- if(!net||p.hp>0)person(p,true)
- if(flash>0){
+ drawAim()
+ if(flash>0&&target){
   line(p.x,p.y-8,target.x,target.y-9,'#ffeb99')
   rect(target.x-2,target.y-10,5,5,'#ff7041')
  }
@@ -661,30 +997,30 @@ function draw(t){
  if(tree&&!planning){
   for(let i=0;i<3;i++)rect(a+tree.x-p.x-4+2*i,b+tree.y-p.y+5+i*2,9-i*4,2,'#dfefaa')
  }
- updateHUD(home,tree,plan,point)
+ updateHUD(home,tree,plan,point,t)
 }
 function html(sel,value){let el=$(sel);if(el.dataset.value!==value){el.innerHTML=value;el.dataset.value=value}}
-function updateHUD(home,tree,plan,point){
+function updateHUD(home,tree,plan,point,t){
  ;[p.hp,p.food,p.ammo,p.wood].forEach((v,i)=>{let n=String(Math.ceil(v));if(counters[i].textContent!==n)counters[i].textContent=n})
  let aim=home?(point.k===0?'Батарея':'Выход'):p.n===3?'Мачта':'Дом'
  if(!world.chapter)html('#quest',endless()?'День '+net.data.day+' · '+(p.rifle?'Карабин':'Пистолет'):icon('battery')+p.n+'/3 · '+aim+' '+Math.ceil(dist(p,point)/5)+' м')
  html('#build',planning?'ОТМЕНА':icon('house')+'БАЗА')
  html('#fire',icon('aim')+(p.ammo?'ОГОНЬ':'НОЖ'))
- $('#fire').hidden=planning||!!home
+ showFire(planning||!!home)
  $('#chop').hidden=planning||!tree
  $('#place').hidden=!planning
  $('#note').hidden=notice<=0
- if(endless()&&!$('#bagPanel').hidden)renderPack()
+
  let hint=planning?(plan.blocked?'Занято. Перейди на свободное место':'Выбери место джойстиком · 6 брёвен'):
  home?(home.base&&endless()?'База · Рюкзак → Сундук':home.base?(p.food?'База · Лечение +6 в сек.':'Для лечения нужна еда'):home.loot.length?'Подойди к припасам':'Дом обыскан'):
  world.houses.some(h=>Math.hypot(p.x-h.x,p.y-h.y-32)<25)?'Иди вверх через дверь':
- tree?'Рубка · +2 древесины':world.time<8?'Слева движение · Справа огонь':''
+ tree?'Рубка · +2 древесины':world.time<8?'Тяни «Огонь», чтобы целиться':''
  $('#help').hidden=!hint;html('#help',hint)
- if(world.chapter)updateChapterHUD(home,point)
+ if(world.chapter)updateChapterHUD(point,t)
  else $('#talk').hidden=true
 }
 function release(){
- fireTap=false;joy=shot=null;keys={};dx=dy=0;$('#nub').style.transform=''
+ resetFire();joy=null;keys={};dx=dy=0;$('#nub').style.transform=''
 }
 function resize(){
  let was=portrait
@@ -709,7 +1045,8 @@ function menu(title='',text='',label='НАЧАТЬ ВЫЛАЗКУ'){
  $('#go').innerHTML=icon('play')+label
  $('#yardStart').hidden=!!world?.chapter||!!world?.zone
  $('#new').hidden=!world||!!world.chapter||!!world.zone
- $('#network').hidden=!!world?.chapter||!!world?.zone
+ $('#local').hidden=!!world?.chapter||!!world?.zone
+ $('#network').hidden=$('#local').hidden||!/^https?:$/.test(location.protocol)
  $('#story').textContent=world?.chapter||world?.zone?'В МЕНЮ':'СЮЖЕТ · ГЛАВА 1'
  try{if(!world?.zone&&!world?.chapter&&localStorage.getItem('taiga-chapter-1'))$('#story').textContent='ПРОДОЛЖИТЬ СЮЖЕТ'}catch{}
  $('#tag').textContent=world?'ТАЙГА / СЕКТОР '+String(world.seed%100).padStart(2,'0'):'ТАЙГА / СЕКТОР 07'
@@ -717,6 +1054,7 @@ function menu(title='',text='',label='НАЧАТЬ ВЫЛАЗКУ'){
 function start(){
  landscape()
  if(!world)createWorld()
+ Field.init(world)
  active=true;release();resize()
  $('nav').hidden=false;$('main').hidden=true
  if(!saveOK)say('Хранилище недоступно. Игра без сохранений.',4)
@@ -724,7 +1062,7 @@ function start(){
 function pause(){
  if(!active)return
  if(reading==='end')return
- closeYard();closeScene()
+ closeBag();closeYard();closeScene()
  if(net)return showRoom()
  if(world.zone){
   save()
@@ -768,16 +1106,62 @@ $('#pad').onpointerdown=e=>{
  joy=e.pointerId;e.currentTarget.setPointerCapture(joy);steer(e)
 }
 $('#pad').onpointermove=steer
-$('#fire').onpointerdown=e=>{
- fireTap=true;shot=e.pointerId;e.currentTarget.setPointerCapture(shot)
+const trigger=$('#fire')
+function resetFire(){
+ shot=fireTap=null
+ trigger.classList.remove('aiming')
 }
+function showFire(hidden){
+ if(hidden&&(shot||fireTap))resetFire()
+ trigger.hidden=hidden
+}
+function fireInput(){
+ const aim=fireTap||shot,now=performance.now()
+ const tap=!!fireTap
+ // Keep a quick tap during the last part of the weapon cooldown.
+ if(tap&&!net&&p.cd>0&&now-fireTap.released<150)return {fire:false}
+ const fire=!planning&&!trigger.hidden&&!!(tap||keys.Space||shot&&(shot.ax||shot.ay||now-shot.start>=85))
+ if(fire&&shot&&!tap)shot.sent=true
+ fireTap=null
+ return {fire,tap,ax:aim?.ax||0,ay:aim?.ay||0}
+}
+function drawAim(){
+ if(!shot||(!shot.ax&&!shot.ay))return
+ const x=p.x+shot.ax*43,y=p.y-9+shot.ay*43
+ for(const sign of [-1,1]){
+  rect(x+sign*5-1,y-1,3,2,'#ffec92')
+  rect(x-1,y+sign*5-1,2,3,'#ffec92')
+ }
+ rect(x,y,1,1,'#fff')
+}
+trigger.onpointerdown=e=>{
+ if(shot||!active||e.button!==0)return
+ shot={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now(),ax:0,ay:0}
+ trigger.setPointerCapture(shot.id)
+}
+trigger.onpointermove=e=>{
+ if(shot?.id!==e.pointerId)return
+ const x=e.clientX-shot.x,y=e.clientY-shot.y,d=Math.hypot(x,y)
+ shot.ax=d>=7?x/d:0;shot.ay=d>=7?y/d:0
+ trigger.classList.toggle('aiming',d>=7)
+ trigger.style.setProperty('--angle',Math.atan2(y,x)+'rad')
+}
+trigger.onlostpointercapture=e=>{if(shot?.id===e.pointerId)resetFire()}
 window.onpointerup=window.onpointercancel=e=>{
  if(e.pointerId===joy){joy=null;dx=dy=0;$('#nub').style.transform=''}
- if(e.pointerId===shot)shot=null
+ if(e.pointerId===shot?.id){
+  if(e.type==='pointerup'&&!shot.sent)fireTap={...shot,released:performance.now()}
+  shot=null;trigger.classList.remove('aiming')
+ }
 }
 window.onkeydown=e=>{
  if(!active||portrait)return
- if(world.zone){
+ if(!$('#bagPanel').hidden){if(e.code==='Escape')closeBag();return}
+ if(!sheet&&reading===null&&!e.repeat){
+  if(e.code==='KeyF'&&!$('#search').hidden)return fieldMenu('search')
+  if(e.code==='KeyI')return $('#bag').click()
+ }
+ if((world.zone||world.chapter)&&reading===null){
   if(!$('#yardOverlay').hidden){if(e.code==='Escape')closeYard();return}
   if(!e.repeat&&['KeyJ','KeyI','KeyM'].includes(e.code))return openYard({KeyJ:'tasks',KeyI:'items',KeyM:'map'}[e.code])
  }
@@ -785,12 +1169,10 @@ window.onkeydown=e=>{
   if(e.code==='Escape'&&reading!=='end')closeScene()
   return
  }
- if(!$('#bagPanel').hidden){if(e.code==='Escape')closeBag();return}
  keys[e.code]=1
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
  if(e.code==='KeyE')planning?place():!$('#talk').hidden?interact():chop()
- if(e.code==='KeyJ')journal()
  if(e.code==='KeyB')build()
  if(e.code==='Escape')planning?build():pause()
 }
@@ -798,11 +1180,11 @@ window.onkeyup=e=>delete keys[e.code]
 window.onresize=resize;window.onblur=()=>net?release():pause()
 document.onvisibilitychange=()=>{if(document.hidden)pause()}
 window.onpagehide=save
-window.oncontextmenu=e=>e.preventDefault()
+window.oncontextmenu=e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}
 setInterval(()=>{if(active&&!portrait)save()},5000)
 try{
  world=JSON.parse(localStorage.getItem(saveKey))
- if(world){p=world.p;paintGround()}
+ if(world){p=world.p;unstick(world,p);for(const z of world.z)unstick(world,z,true);paintGround()}
 }catch{world=null}
 menu('',world?'Батареи '+p.n+'/3 · Древесина '+p.wood+' · Баз '+world.houses.filter(h=>h.base).length:'',world?'ПРОДОЛЖИТЬ':'НАЧАТЬ ВЫЛАЗКУ')
 let last=0,lastSky=-100
@@ -812,7 +1194,7 @@ function frame(t){
    const dt=Math.min(.05,(t-last)/1000)
    if(net)networkFrame(dt)
    else tick(dt)
-   if(active)draw(t/1000)
+   if(active){draw(t/1000);fieldHUD()}
   }
   if(!active&&t-lastSky>80){panorama(t/1000);lastSky=t}
  }
@@ -823,5 +1205,8 @@ requestAnimationFrame(frame)
 <script src="chapter.js"></script>
 <script src="yard-art.js"></script>
 <script src="yard.js"></script>
+<script src="rooms.js"></script>
+<script src="qr.min.js"></script>
+<script src="wifi.js"></script>
 <script src="coop.js"></script>
 </html>

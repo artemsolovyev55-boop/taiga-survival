@@ -4,16 +4,25 @@ const invited=location.hash.match(/^#([0-9]{6})$/)?.[1]
 const sessionKey='taiga-room'
 let busy=false,pendingOp=null
 function statusText(text){$('#status').textContent=text}
-function configure(){
+let localMode=false,wifi=null
+function configure(local=false){
+ localMode=local
+ $('#wifiHint').hidden=$('#joinWifiRow').hidden=!local
+ $('#onlineHint').hidden=$('#joinCodeRow').hidden=local
+ $('#offlineDownload').hidden=!/^https?:$/.test(location.protocol)
+ $('#host').textContent=local?'СОЗДАТЬ МИР WI-FI':'СОЗДАТЬ КОМНАТУ'
+ $('#host').disabled=$('#joinWifi').disabled=local&&!Wifi.supported()
  pendingOp=null
  $('#nickname').hidden=true
  $('#radio').hidden=false
- $('#radioTitle').textContent='Игра по сети'
+ $('#radioTitle').textContent=local?'Локальная игра · Wi-Fi':'Игра по сети'
  $('#connect').hidden=false;$('#lobby').hidden=true
  $('#back').textContent='НАЗАД'
- statusText('')
+ statusText(local&&!Wifi.supported()?'Для локальной игры открой файл в Chrome или Safari.':'')
 }
 async function request(payload){
+ if(wifi)return wifi.request(payload)
+ if(localMode)throw Error('Wi-Fi')
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3500)
  try{
   let res=await fetch('/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal})
@@ -36,7 +45,7 @@ function askName(op){
  pendingOp=op
  $('#connect').hidden=true
  $('#nickname').hidden=false
- $('#radioTitle').textContent=op==='join'?'Комната '+code:choice==='zone'?'Мусорщики':choice==='survival'?'Выживание':choice==='story'?'Глухой эфир':'Радиомачта'
+ $('#radioTitle').textContent=op==='join'?(localMode?'Войти по Wi-Fi':'Комната '+code):choice==='zone'?'Мусорщики':choice==='survival'?'Выживание':choice==='story'?'Глухой эфир':'Радиомачта'
  $('#nick').value=''
  $('#play').disabled=true
  $('#play').textContent=op==='join'?'ВОЙТИ В МИР':'ИГРАТЬ'
@@ -63,31 +72,38 @@ async function enter(op,session){
  busy=true;$('#play').disabled=true;$('#nick').disabled=true;$('#back').disabled=true
  statusText(op==='create'?'Создаём мир…':'Подключение…')
  try{
+  if(localMode&&op==='create')wifi=Wifi.host()
   let data=await request({op,code,nick,mode:choice,token:session?.token})
   if(data.retry)return statusText('Повтори подключение.')
   if(data.error){
+   if(wifi?.hosting){wifi.close();wifi=null}
    if(session)remember(null)
    return statusText(data.error)
   }
   solo=world
   net={code:data.code,token:data.token||session.token,id:data.id,rev:-1,ack:data.ack||0,queue:[],event:0,
    state:'',playing:false,seen:performance.now(),team:''}
-  remember(net)
-  let link=new URL('/',location.href)
-  if(['localhost','127.0.0.1'].includes(link.hostname)&&data.lan)link.hostname=data.lan
-  link.hash=data.code
-  $('#invite').value=link.href
+  if(!wifi){
+   remember(net)
+   const link=new URL('/',location.href)
+   if(['localhost','127.0.0.1'].includes(link.hostname)&&data.lan)link.hostname=data.lan
+   link.hash=data.code
+   $('#invite').value=link.href
+  }else $('#invite').value=''
   $('#code').value=data.code
   pendingOp=null
   $('#nickname').hidden=true
   $('#connect').hidden=true
   $('main').hidden=true
-  if(location.hash)history.replaceState(null,'',location.pathname+location.search)
+  if(!localMode&&location.hash)history.replaceState(null,'',location.pathname+location.search)
   applyState(data);poll(net)
-  if(op==='create')say('Нажми «Комната», чтобы пригласить друзей.',4)
+  if(op==='create')say(wifi?'Пригласи друзей через «Wi-Fi» → «Пригласить по QR»':'Нажми «Комната», чтобы пригласить друзей.',4)
  }catch(e){
   if(net)return leave('Не удалось открыть мир. Попробуй ещё раз.')
-  statusText('Связь с сервером недоступна. Попробуй ещё раз.')
+  if(localMode){
+   wifi?.close();wifi=null;configure(true)
+   statusText('Не удалось подключиться. Повторите обмен QR-кодами.')
+  }else statusText('Связь с сервером недоступна. Попробуй ещё раз.')
  }finally{busy=false;$('#back').disabled=false;$('#nick').disabled=false;$('#play').disabled=!playerName($('#nick').value)}
 }
 function showRoom(){
@@ -97,17 +113,20 @@ function showRoom(){
  $('nav').hidden=true;$('main').hidden=true
  $('#radio').hidden=false;$('#connect').hidden=true;$('#lobby').hidden=false
  $('#back').textContent='ВЫЙТИ'
- $('#radioTitle').textContent='Комната '+net.code
+ $('#radioTitle').textContent=wifi?'Wi-Fi · Локальная игра':'Комната '+net.code
  statusText('')
  if(net.data)lobby(net.data)
 }
 function lobby(data){
  let end=['won','lost'].includes(data.state)
  $('#launch').hidden=end
- $('#invite').hidden=$('#copy').hidden=end
- $('#share').hidden=end||!navigator.share
+ $('#invite').hidden=$('#copy').hidden=end||!!wifi
+ $('#share').hidden=end||!!wifi||!navigator.share
+ $('#addWifi').hidden=end||!wifi?.hosting
+ $('#addWifi').disabled=data.players.length>=4
  const mode=data.mode==='zone'?'Глава 2 · Мусорщики':data.mode==='story'?'Глава 1 · Глухой эфир':data.mode==='survival'?'Выживание · День '+data.day:'Радиомачта · Батареи '+data.n+'/3'
  $('#roomHint').textContent=end?(data.state==='won'?'Сигнал принят!':'Команда погибла.')+' '+mode:
+  wifi?mode+' · '+(wifi.hosting?'Ты хозяин. Не закрывай вкладку. Для каждого друга нужен новый QR.':'Не отключайся от сети хозяина.') :
   mode+' · Отправь ссылку друзьям. Игра продолжится, пока открыто меню.'
  let team=data.players.map(o=>o.id+o.nick).join()+':'+data.leader
  if(team!==net.team){
@@ -123,22 +142,24 @@ function lobby(data){
 function resumeRoom(){
  if(net?.state!=='play')return
  $('#radio').hidden=true;$('nav').hidden=false;$('#channel').hidden=false
- $('#bag').hidden=!endless()&&!world.zone;active=true;release();resize()
+ $('#bag').hidden=false;active=true;release();resize()
 }
 function leave(error){
  closeYard()
  closeScene()
  let old=net
  if(!old)return
- closeBag();$('#bag').hidden=true;net=null;others=[];remember(null)
+ closeBag();$('#bag').hidden=true;net=null;others=[]
+ Wifi.finish()
  if(!error)request({op:'leave',code:old.code,token:old.token}).catch(()=>{})
+ if(wifi){wifi.close();wifi=null}else remember(null)
  world=solo;solo=null;p=world?.p
  if(world)paintGround()
  notice=flash=hurt=0
  $('#channel').hidden=true;$('#radio').hidden=true
- history.replaceState(null,'',location.pathname+location.search)
+ if(!localMode)history.replaceState(null,'',location.pathname+location.search)
  menu('',world?'Одиночная вылазка сохранена.':'',world?'ПРОДОЛЖИТЬ':'НАЧАТЬ ВЫЛАЗКУ')
- if(error){configure();statusText(error)}
+ if(error){configure(localMode);statusText(error)}
 }
 function queueAction(action){
  if(net.queue.length<3)net.queue.push(action)
@@ -148,13 +169,12 @@ function inputs(){
  if(!active||portrait||!p||p.hp<=0)return {}
  const x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const y=dy+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp))
- const fire=!planning&&!!(fireTap||shot!==null||keys.Space)
- fireTap=false
- return {x,y,fire,seq:net.ack+1,action:net.queue[0]}
+ const talk=world.zone?(sheet==='amanda'?3:sheet.startsWith('npc:')?Number(sheet.slice(4)):null):reading
+ return {x,y,talk,...fireInput(),seq:net.ack+1,action:net.queue[0]}
 }
 async function poll(n){
  if(net!==n)return
- let delay=n.state==='play'?(location.protocol==='https:'?110:48):650
+ let delay=n.state==='play'?wifi?48:(location.protocol==='https:'?110:48):650
  let start=performance.now()
  try{
   const cmd=inputs()
@@ -162,13 +182,14 @@ async function poll(n){
   let data=await request({op:'sync',code:n.code,token:n.token,rev:n.rev,...cmd})
   if(net!==n)return
   if(data.retry)return setTimeout(()=>poll(n),40)
-  if(data.error)return leave(data.error)
+  if(data.error)return leave(wifi?'Связь потеряна. Повторите обмен QR-кодами.':data.error)
   if(data.ack>n.ack){n.queue.shift();n.ack=data.ack}
   if(n.offline){statusText('');n.offline=false}
   n.seen=performance.now()
   applyState(data)
  }catch(e){
   if(net!==n)return
+  if(wifi&&performance.now()-n.seen>15000)return leave('Связь потеряна. Повторите обмен QR-кодами.')
   delay=750;n.offline=true;release()
   statusText('Нет связи. Переподключение…')
  }
@@ -186,8 +207,11 @@ function applyState(data){
  if(finale&&!changed)return
  const me=data.players.find(o=>o.id===n.id)
  const entering=!!data.zone&&(!n.playing||!world?.zone)
+ // A teammate can finish the chapter before our last choice is acknowledged.
+ // Discard those commands so they cannot block nextZone or run in the new world.
+ if(finale||entering)n.queue.length=0
  if(!n.playing||entering){
-  if(entering){closeScene();closeYard();planning=false;mapMark=null;release()}
+  if(entering){closeBag();closeScene();closeYard();planning=false;mapMark=null;release()}
   world=data.zone?Zone.generate(data.seed):generateWorld(data.seed);paintGround()
   p=world.p;Object.assign(p,me)
   flash=hurt=notice=0;n.playing=true
@@ -210,22 +234,27 @@ function applyState(data){
   n.rev=data.rev
  }
  if(data.chapter){
-  if(reading!==null&&world.chapter?.stage!==data.chapter.stage)closeScene()
+  if(world.chapter?.stage!==data.chapter.stage){
+   mapMark=null
+   if(reading!==null)closeScene()
+  }
   world.chapter=data.chapter
   if(changed&&data.chapter.stage===0)showScene('intro')
  }
  world.time=data.time
- world.z=data.z.map(([x,y])=>({x,y}))
+ world.trophies=data.trophies||[]
+ world.z=data.z.map(([x,y,hp,face,aim,shot])=>hp?{x,y,hp,face,aim,shot,renegade:true}:{x,y})
  if(me.hp<p.hp)hurt=.17
  let xy={x:p.x,y:p.y}
  Object.assign(p,me,{wood:data.wood,n:data.n,tint:colors[n.id]})
- if(dist(xy,me)<16)Object.assign(p,xy)
+ if(dist(xy,me)<16&&!blocked(world,xy))Object.assign(p,xy)
  others=data.players.filter(o=>o!==me).map(o=>({...o,tint:colors[o.id]}))
  if(me.shot){target=me.shot;flash=.06}
  if(me.hp<=0){closeBag();closeScene();closeYard()}
  if(me.hp<=0||room())planning=false
  if(n.event!==data.event){n.event=data.event;say(data.message)}
  if(finale){
+  closeBag();closeYard()
   $('#radio').hidden=true
   $('nav').hidden=true
   active=true;resize();showScene('end')
@@ -238,34 +267,50 @@ function networkFrame(dt){
  notice-=dt;hurt-=dt;flash-=dt
  const me=net.data.players.find(o=>o.id===net.id)
  const delta=Math.min(1,dt*22)
- p.x+=(me.x-p.x)*delta;p.y+=(me.y-p.y)*delta
+ const x=p.x+(me.x-p.x)*delta,y=p.y+(me.y-p.y)*delta
+ // Network smoothing must never place boots in a wall while turning a corner.
+ if(blocked(world,{x,y})){p.x=me.x;p.y=me.y}
+ else {p.x=x;p.y=y}
  const lag=performance.now()-net.seen>1600
- const channel=lag?'Нет связи…':p.hp<=0?'Возврат · '+me.wait+' с':'Комната '+net.code+' · '+net.data.players.length+'/4'
+ const channel=lag?'Нет связи…':p.hp<=0?'Возврат · '+me.wait+' с':(wifi?'Wi-Fi':'Комната '+net.code)+' · '+net.data.players.length+'/4'
  if($('#channel').textContent!==channel)$('#channel').textContent=channel
 }
-function drawTeam(a,b){
+function drawTeam(a,b,layer){
  for(let friend of others){
   if(friend.hp<=0)continue
   if(Math.abs(friend.x-p.x)>a-10||Math.abs(friend.y-p.y)>b-6){
    let angle=Math.atan2(friend.y-p.y,friend.x-p.x)
    let x=p.x+Math.cos(angle)*36,y=p.y+Math.sin(angle)*36
-   rect(x-3,y-3,7,7,'#10252b');rect(x-2,y-2,5,5,friend.tint)
+   layer.add(Infinity,()=>{rect(x-3,y-3,7,7,'#10252b');rect(x-2,y-2,5,5,friend.tint)})
    continue
   }
-  if(!world.houses.some(h=>inside(friend,h)&&!inside(p,h))){
+  if(world.houses.some(h=>inside(friend,h)&&!inside(p,h)))continue
+  layer.add(friend.y,()=>{
    person(friend,true)
    if(friend.shot)line(friend.x,friend.y-8,friend.shot.x,friend.shot.y-9,'#ffec88')
-  }
-  g.font='bold 8px monospace'
-  const w=Math.ceil(g.measureText(friend.nick).width)+6
-  const left=Math.round(friend.x-w/2)
-  rect(left,friend.y-30,w,10,'#112326')
-  rect(left,friend.y-21,w*friend.hp/100,2,friend.tint)
-  g.fillStyle=friend.tint
-  g.fillText(friend.nick,left+3,Math.round(friend.y)-23)
+  })
+  layer.add(Infinity,()=>{
+   g.font='bold 8px monospace'
+   const w=Math.ceil(g.measureText(friend.nick).width)+6
+   const left=Math.round(friend.x-w/2)
+   rect(left,friend.y-30,w,10,'#112326')
+   rect(left,friend.y-21,w*friend.hp/100,2,friend.tint)
+   g.fillStyle=friend.tint
+   g.fillText(friend.nick,left+3,Math.round(friend.y)-23)
+  })
  }
 }
-$('#network').onclick=configure
+$('#network').onclick=()=>configure()
+$('#local').onclick=()=>configure(true)
+$('#addWifi').onclick=()=>Wifi.pair(wifi,net.code).catch(()=>statusText('WebRTC недоступен. Проверь разрешения браузера.'))
+$('#joinWifi').onclick=()=>Wifi.pair(null,null,(transport,code)=>{
+ wifi=transport
+ $('#code').value=code
+ askName('join')
+},()=>{
+ if(net)leave('Хозяин отключился от Wi-Fi')
+ else{wifi=null;configure(true);statusText('Комната закрыта. Подключись заново.')}
+}).catch(()=>statusText('WebRTC недоступен. Проверь разрешения браузера.'))
 $('#host').onclick=()=>askName('create')
 $('#join').onclick=()=>askName('join')
 $('#code').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();askName('join')}}
@@ -274,9 +319,9 @@ $('#launch').onclick=()=>{landscape();resumeRoom()}
 $('#back').onclick=()=>{
  if(net)leave()
  else if(pendingOp){
-  if(location.hash)history.replaceState(null,'',location.pathname+location.search)
-  configure()
- }else $('#radio').hidden=true
+  if(!localMode&&location.hash)history.replaceState(null,'',location.pathname+location.search)
+  wifi?.close();wifi=null;configure(localMode)
+ }else {$('#radio').hidden=true;localMode=false}
 }
 $('#invite').onclick=e=>e.target.select()
 $('#copy').onclick=async()=>{
@@ -299,27 +344,85 @@ $('#share').onclick=async()=>{
  try{await navigator.share({title:'Глухой эфир',url:$('#invite').value})}
  catch(e){if(e.name!=='AbortError')$('#copy').click()}
 }
+function nearbyLoot(){
+ return world.trophies.filter(t=>Field.reachable(world,p,t)).sort((a,b)=>dist(p,a)-dist(p,b))
+}
+function gearStrip(){
+ const n=Field.load(p),max=Field.capacity(p),color=packColors[p.pack||0]
+ return '<div class="gear"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">'+
+  '<path fill="#d2c49b" d="M8 1h8v4h-2V3h-4v2H8z"/><path fill="'+color+'" d="M5 4h14v2h2v15h-2v2H5v-2H3V6h2z"/>'+
+  '<path fill="#23363a" d="M3 9h18v2H3zM6 14h12v6H6z"/><path fill="#eaba69" d="M10 8h4v5h-4zm0 7h4v2h-4z"/></svg>'+
+  '<div><b>'+Field.packs[p.pack||0]+'</b><span>'+n+' / '+max+' яч.</span><i style="--slots:'+max+';--fill:'+Math.min(100,n*100/max)+'%;--shade:'+(n>=max?'#ff8b67':color)+'"></i></div></div>'
+}
+function fieldMenu(which){
+ release();planning=false;closeYard();tab=which
+ $('#pack').scrollTop=0
+ $('#bagPanel').hidden=false;renderPack()
+}
+function renderField(button){
+ if(tab==='discard'){
+  let out='<div class="wide">Оставить одну стопку на земле. Подобрать её сможет любой игрок.</div>'
+  for(const [k,size] of Object.entries(Field.stacks))if(p[k]){
+   out+=button('drop:'+k,Field.names[k]+' −'+((p[k]-1)%size+1),!!room())
+  }
+  return out+(room()?'<div class="wide">Сначала выйди на улицу.</div>':'')
+ }
+ let out=''
+ for(const t of nearbyLoot()){
+  const title={supplies:'Припасы',infected:'Заражённый',renegade:'Ренегат'}[t.source]
+  const prefix='search:'+t.id+':'
+  out+='<div class="trade victim"><span>'+title+'</span>'+button(prefix+'all','Забрать всё')+'</div>'
+  for(const [k,n] of Object.entries(t.items)){
+   const gear=k==='pack'
+   out+=button(prefix+k,gear?Field.packs[n]+' · '+Field.slots[n]+' яч.':Field.names[k]+' × '+n,gear&&p.pack>=n)
+  }
+ }
+ return out||'<div class="wide">Рядом больше нет добычи.</div>'
+}
+function fieldHUD(){
+ const list=planning||p.hp<=0||reading!==null?[]:nearbyLoot()
+ const b=$('#search')
+ $('#bag').hidden=false
+ b.hidden=!list.length
+ if(list.length){
+  b.classList.toggle('raised',!$('#talk').hidden)
+  $('#help').hidden=true
+  html('#search',list.every(t=>t.source==='supplies')?'Подобрать':'Обыскать')
+ }
+ if(!$('#bagPanel').hidden)renderPack()
+}
+$('#search').onclick=()=>fieldMenu('search')
+$('#searchTab').onclick=()=>fieldMenu('search')
+$('#discardTab').onclick=()=>fieldMenu('discard')
 function closeBag(){$('#bagPanel').hidden=true}
 $('#closeBag').onclick=closeBag
 $('#bag').onclick=()=>{
- if(world.zone)return openYard('items')
- release();planning=false;tab='items'
- $('#bagPanel').hidden=false;renderPack()
+ if(world.zone||world.chapter)return openYard('items')
+ fieldMenu('items')
 }
-for(let t of ['items','craft','chest'])$('#'+t+'Tab').onclick=()=>{tab=t;renderPack()}
+for(let t of ['items','craft','chest'])$('#'+t+'Tab').onclick=()=>{
+ if(world.zone||world.chapter){closeBag();return openYard('items')}
+ fieldMenu(t)
+}
 $('#inventory').onclick=e=>{
  const cmd=e.target.closest('button')?.dataset.cmd
- if(cmd)queueAction(cmd)
+ if(!cmd)return
+ if(net)return queueAction(cmd)
+ const msg=Field.action(world,p,cmd)
+ if(msg){say(msg,2.4);save();renderPack()}
 }
 function renderPack(){
  const base=room(),stash=base?.chest
- for(let t of ['items','craft','chest'])$('#'+t+'Tab').classList.toggle('current',tab===t)
- html('#materials','Брёвна команды '+p.wood+' · Металл '+p.scrap+' · Патроны '+p.ammo)
+ for(let t of ['items','craft','chest','search','discard'])$('#'+t+'Tab').classList.toggle('current',tab===t)
+ $('#craftTab').hidden=$('#chestTab').hidden=!endless()
+ $('#searchTab').hidden=tab!=='search'&&!nearbyLoot().length
+ html('#materials',gearStrip()+(endless()?'Брёвна команды '+p.wood+' · Металл '+p.scrap+' · ':'')+'Патроны '+p.ammo)
  const button=(cmd,label,disabled=false)=>'<button data-cmd="'+cmd+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
  let content=''
- if(tab==='items'){
-  content=button('eat','Съесть консервы × '+p.cans,!p.cans||p.food>=100)+button('heal','Аптечка × '+p.kits,!p.kits||p.hp>=100)
-  content+='<div class="wide">Сытость '+Math.ceil(p.food)+'/100 · Здоровье '+Math.ceil(p.hp)+'/100<br>Оружие · '+(p.rifle?'Карабин':'Пистолет и нож')+'<br>Чертёж карабина · '+(p.plan?'Изучен':'Найди в доме или создай')+'</div>'
+ if(tab==='search'||tab==='discard')content=renderField(button)
+ else if(tab==='items'){
+  content=button('use:cans','Съесть консервы × '+p.cans,!p.cans||p.food>=100)+button('use:kits','Аптечка × '+p.kits,!p.kits||p.hp>=100)
+  content+='<div class="wide">Сытость '+Math.ceil(p.food)+'/100 · Здоровье '+Math.ceil(p.hp)+'/100<br>Оружие · '+(p.rifle?'Карабин':'Пистолет и нож')+(endless()?'<br>Чертёж карабина · '+(p.plan?'Изучен':'Найди в доме или создай'):'')+'<br>Обыскивай заражённых и Ренегатов. У бандитов бывают рюкзаки на 20 и 32 ячейки.</div>'
  }else if(tab==='craft'){
   content=button('study',p.plan?'Чертёж изучен':'Чертёж · 2 бревна + 2 металла',p.plan)
    +button('rifle',p.rifle?'Карабин готов':'Карабин · 4 бревна + 3 металла',!p.plan||p.rifle)
@@ -332,13 +435,13 @@ function renderPack(){
   content+='<div class="trade"><span>'+name+' · с собой '+p[key]+' / в сундуке '+stash[key]+'</span>'+button('put:'+key,'Внутрь',!p[key])+button('take:'+key,'Взять',!stash[key])+'</div>'
  }
  html('#inventory',content)
- $('#packMsg').textContent=notice>0?$('#note').textContent:'Время в игре идёт. Остерегайся зомби.'
+ $('#packMsg').textContent=notice>0?$('#note').textContent:net?'В сети время идёт · Берегись Ренегатов':'Одиночная игра · Время остановлено'
 }
 let previous
 try{previous=JSON.parse(sessionStorage.getItem(sessionKey))}catch{}
-if(invited){
+if(invited&&/^https?:$/.test(location.protocol)){
  configure();$('#code').value=invited
  askName('join')
-}else if(previous){
+}else if(previous&&/^https?:$/.test(location.protocol)){
  configure();enter('sync',previous)
 }

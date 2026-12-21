@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs'
 import {announcement,publish} from './notify.mjs'
 import editions from './news.js'
 const patch=editions[0]
-assert.equal(patch.version,JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version)
+// npm requires a hyphen before a letter suffix. The game displays 1.2.2f.
+assert.equal(patch.version.replace(/(\d)([a-z])$/,'$1-$2'),JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version)
 assert.ok(announcement().length<4096)
 const env={TELEGRAM_BOT_TOKEN:'test-only',TELEGRAM_CHAT_ID:'-42',RELEASE_TAG:'v'+patch.version}
 const noop=async()=>{}

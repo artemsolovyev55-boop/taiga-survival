@@ -49,24 +49,147 @@ function finaleText(ch){
  const [title,text]=endings[ch.ending]
  return [title,'Конец главы 1 · Глухой эфир',[text,'В 23:40 на связь выходит соседняя станция. «Северка, ваша электричка пришла. Состав полный. Почему вы не предупредили, что кабина машиниста пустая?»']]
 }
+// The same book and map controls serve both stories. Keep the chapter-one rules.
+function villagePeople(){
+ return [0,1,3].map((stage,i)=>({...chapterSite(world,stage),color:['#ffba38','#eeeade','#7cdae1'][i]}))
+}
+function villageTarget(){
+ const ch=world.chapter
+ if(!mapMark||ch.stage===7)return chapterSite(world)
+ if(mapMark.worker!==undefined)return villagePeople()[mapMark.worker]
+ return mapMark
+}
+function villagePage(button,slot){
+ const ch=world.chapter
+ if(sheet==='items'){
+  return gearStrip()+'<div class="grid">'+
+   slot('Здоровье '+Math.ceil(p.hp),button('use:kits','Аптечка × '+p.kits,false,!p.kits||p.hp>=100))+
+   slot('Сытость '+Math.ceil(p.food),button('use:cans','Консервы × '+p.cans,false,!p.cans||p.food>=100))+
+   slot('Пистолет','Патроны '+p.ammo)+slot('Дерево',String(p.wood))+
+   '</div><div class="strip"><button data-ui="discard">Выложить вещи</button>'+
+   (nearbyLoot().length?'<button data-ui="search">Обыскать</button>':'')+
+   '</div><p>Оставляй вещи снаружи, чтобы их мог забрать напарник.</p>'
+ }
+ if(sheet==='build'){
+  const bases=world.houses.filter(h=>h.base)
+  const missing=Math.max(0,6-p.wood)
+  return '<div class="sub">Дерево · '+p.wood+'　 Базы · '+bases.length+'</div>'+
+   slot('Дом · 6 брёвен','<button class="primary" data-plan="house" '+(missing||room()?'disabled':'')+'>Поставить чертёж</button>')+
+   '<p>'+(missing?'Нужно ещё '+missing+' ед. древесины. Подойди к дереву и нажми «Рубить».':room()?'Для строительства выйди из дома.':'Двигай чертёж левым джойстиком. Когда контур станет зелёным, нажми «Строить».')+'</p>'+
+   '<div class="strip">'+button('tree','Найти дерево')+(bases.length?button('base','К ближайшей базе'):'')+'</div>'+
+   '<p>В доме можно укрыться от заражённых. На своей базе ты восстанавливаешь здоровье, пока есть запас сытости.</p>'
+ }
+ if(sheet==='skills'){
+  return '<div class="sub">Навыки выживания · Северка</div><div class="skillList">'+
+   slot('Стрельба','Удерживай «Огонь» и веди палец в сторону цели.')+
+   slot('Ближний бой','Коснись «Огонь» рядом с врагом для удара ножом.')+
+   slot('Лесоруб',button('tree','К дереву · +2 за рубку'))+
+   slot('Первая помощь','<button data-ui="items">В рюкзак · +40 здоровья</button>')+
+   '</div><p>Очки для улучшения умений появятся в главе 2.</p>'
+ }
+ if(sheet==='tasks'){
+  const entries=journalText(ch)[2]
+  const objective=ch.stage===7?'Оборона мачты · '+Math.ceil(ch.seconds)+' с':chapterSite(world).name
+  return slot('Сюжет · '+objective,button('objective','К цели',true),!mapMark)+
+   '<p>'+entries[0]+'</p><div class="strip">'+button('journal','Журнал · '+entries.length)+
+   '<button data-ui="map">Открыть карту</button></div>'
+ }
+}
+function villageCommand(cmd,plan){
+ if(plan){
+  if(p.wood<6||room())return
+  closeYard();planning=true;notice=0;return
+ }
+ if(cmd==='journal'){closeYard();return journal()}
+ if(cmd==='objective'){mapMark=null;closeYard();return}
+ if(cmd==='tree'||cmd==='base'){
+  const tree=cmd==='tree'
+  const site=nearest(tree?world.trees.filter(t=>!t.cut&&!t.removed):world.houses.filter(h=>h.base))
+  if(site){
+   return markMap(tree?{x:site.x,y:site.y,name:'Дерево',tree:true}:
+    {x:site.x,y:site.y,name:'База',index:world.houses.indexOf(site)})
+  }
+  closeYard()
+  say(tree?'Вокруг нет деревьев':'База ещё не построена')
+  return
+ }
+ if(cmd?.startsWith('use:')){
+  if(net)return queueAction(cmd)
+  const msg=Field.action(world,p,cmd)
+  if(msg){say(msg);save();renderYardBook()}
+ }
+}
 function storyGoal(w,hero){
- const site=chapterSite(w)
+ if(mapMark?.tree&&!w.trees.some(t=>!t.cut&&!t.removed&&t.x===mapMark.x&&t.y===mapMark.y))mapMark=null
+ const site=villageTarget()
  const home=w.houses.find(h=>inside(hero,h))
  if(home&&home!==w.houses[site.index])return {x:home.x,y:home.y+39,name:'Выход'}
- if(!home&&site.index!==undefined)return {...site,y:site.y+34}
+ if(!home&&site.index!==undefined)return {...site,x:w.houses[site.index].x,y:w.houses[site.index].y+34}
  return site
 }
-function storySprite(stage,x,y){
+// Draw handheld tools in local sprite coordinates. The task itself runs in the simulation.
+function workerTools(o){
+ const t=world.time,beat=Math.sin(t*7),lift=Math.round(beat*2)
+ const hand='#ffca93',ink='#19242c',steel='#a6bab6',gold='#ffd070'
+ if(o.talking){rect(5,-11,3,4,hand);return}
+ if(o.job==='walk'){
+  rect(4,-11,3,4,ink);rect(4,-8+lift,3,2,hand)
+ }else if(o.job==='radio'||o.job==='signal'){
+  rect(4,-13,5,7,ink);rect(7,-20,1,8,ink);rect(5,-12,3,2,beat>0?'#64ffe4':gold)
+  rect(3,-9,4,3,hand)
+  for(let i=0;i<2;i++)if(Math.sin(t*5-i*1.6)>-.2){
+   rect(10+i*3,-21-i,1,4+i*2,'#9bffef')
+   rect(9+i*3,-22-i,1,1,'#9bffef');rect(9+i*3,-17+i,1,1,'#9bffef')
+  }
+ }else if(o.job==='water'||o.job==='seedlings'){
+  if(o.job==='seedlings'){
+   rect(13,-3,10,5,'#713c2d');rect(12,-4,12,2,'#d98753')
+   rect(18,-8,2,4,'#95d477');rect(15,-9,4,2,'#9dea71');rect(20,-8,3,2,'#70bd53')
+  }
+  rect(4,-9,8,7,ink);rect(5,-8,6,5,'#4c9796');rect(5,-7,4,1,'#9de2ba')
+  rect(5,-12,5,2,steel);rect(4,-11,2,4,steel);rect(9,-11,2,4,steel);rect(4,-11,3,2,hand)
+  rect(11,-7,3,2,steel);rect(13,-9,3,3,steel)
+  for(let j=0;j<3;j++){
+   const k=(t*2+j/3)%1
+   rect(15+k*4,-7+k*9,2,2,'#7bf3ff')
+  }
+ }else if(o.job==='repair'||o.job==='check'){
+  rect(4,-9,3,3,hand);rect(6,-9+lift,6,2,steel);rect(10,-11+lift,2,6,steel)
+  rect(12,-11+lift,2,1,steel);rect(12,-6+lift,2,1,steel)
+  rect(7,-3,10,5,ink);rect(8,-3,8,2,'#ba7038');rect(10,-1,3,1,gold)
+  if(beat>.55){
+   rect(12,-5,2,2,'#fff8c6');rect(15,-7,2,1,gold);rect(18,-4,1,2,gold)
+  }
+ }else if(o.job==='watch'){
+  rect(0,-17,12,5,ink);rect(9,-18,4,7,ink);rect(11,-17,2,4,'#a5e5e3')
+  rect(3,-13,4,3,hand);rect(6,-16,1,3,steel)
+ }else if(o.job==='notes'){
+  rect(2,-11,10,9,'#744531');rect(3,-10,8,6,'#ffe9b2');rect(5,-11,4,2,steel)
+  rect(5,-8,4,1,ink);rect(1,-8,3,3,hand);rect(8+lift,-9,2,4,'#454153')
+ }else if(o.job==='carry'||o.job==='haul'||o.job==='medical'){
+  rect(-4,-9,15,10,ink)
+  rect(-3,-8,13,8,o.job==='medical'?'#f4e4cb':'#b77a48')
+  if(o.job==='medical'){rect(2,-7,3,6,'#cb3e35');rect(0,-5,7,2,'#cb3e35')}
+  else {rect(-2,-6,11,1,'#754533');rect(2,-8,2,8,gold)}
+  rect(-5,-6,3,3,hand);rect(9,-6,3,3,hand)
+ }else if(o.job==='wave'){
+  rect(5,-13,3,5,gold);rect(7,-16+lift,3,6,gold);rect(7,-18+lift,3,3,hand)
+ }
+}
+function storySprite(stage,o){
+ const x=Math.round(o.x),y=Math.round(o.y)
+ const stride=o.job==='walk'&&!o.talking&&Math.sin(world.time*14)>0?2:0
  const color={0:'#ffba38',1:'#eeeade',3:'#56bcc3'}[stage]
  if(color){
   rect(x-6,y-2,13,4,'#19332a99')
-  rect(x-4,y-5,3,6,'#1d282c');rect(x+1,y-5,3,6,'#1d282c')
+  rect(x-4,y-5,3,6-stride,'#1d282c');rect(x+1,y-5,3,4+stride,'#1d282c')
   rect(x-6,y-12,12,8,'#243640');rect(x-5,y-12,10,7,color)
   rect(x-4,y-18,8,7,'#e5a678');rect(x-3,y-15,1,1,'#291923');rect(x+1,y-15,1,1,'#291923')
   rect(x-5,y-20,10,4,stage===3?'#59606c':'#663127')
   if(stage===0){rect(x-5,y-17,2,7,'#663127');rect(x-5,y-8,10,1,'#ffffb3')}
   if(stage===1){rect(x-1,y-11,2,5,'#ce4438');rect(x-3,y-10,6,2,'#ce4438')}
   if(stage===3){rect(x-4,y-13,8,4,'#d7c8a9');rect(x-6,y-18,12,2,'#343945')}
+  g.save();g.translate(x,y);g.scale(o.face||1,1);workerTools(o);g.restore()
  }else if(stage===2||stage===5){
   rect(x-9,y-12,18,14,'#18262f');rect(x-8,y-11,16,10,'#916842')
   if(stage===2)for(let k of [-4,4]){
@@ -75,21 +198,28 @@ function storySprite(stage,x,y){
   else {rect(x-6,y-14,4,3,'#e9694b');rect(x+3,y-14,4,3,'#a1bece');rect(x-3,y-7,7,2,'#ffe774');rect(x-1,y-9,3,6,'#ffe774')}
  }
 }
-function drawChapter(home,t){
+function drawChapter(home,t,layer){
  const stage=world.chapter.stage
  // The ambulance and striped crossing gate identify the two roadside stops.
  const x=644,y=584
- rect(x-19,y-13,38,16,'#29353b')
- rect(x-18,y-12,36,13,'#e8e4cb');rect(x+8,y-12,6,13,'#587582')
- rect(x-18,y-2,36,2,'#c7442f')
- rect(x-10,y-8,10,3,'#c7442f');rect(x-7,y-11,4,9,'#c7442f')
- rect(x+3,y-12,3,12,Math.sin(t*5)>0?'#84ddff':'#366399')
+ layer.add(y,()=>{
+  rect(x-15,y,38,5,'#29232170');rect(x-19,y-14,38,16,'#29353b')
+  rect(x-18,y-13,36,13,'#d7d4be');rect(x-18,y-13,36,2,'#fff0cf')
+  rect(x-18,y-3,36,2,'#b52f29');rect(x+3,y-13,1,13,'#7b756c')
+  rect(x-13,y-9,9,3,'#cf3526');rect(x-10,y-12,3,9,'#cf3526')
+  rect(x+6,y-12,10,7,'#273b46');rect(x+7,y-11,8,4,'#598396')
+  rect(x+8,y-11,3,2,'#b5cec8');rect(x+16,y-5,2,2,'#ffb158')
+  for(const a of [-14,9]){
+   rect(x+a,y-2,6,6,'#27272b');rect(x+a+1,y-1,4,4,'#756b5a');rect(x+a+2,y,2,2,'#3b3940')
+  }
+  rect(x+6,y-17,7,3,'#313342');rect(x+7,y-17,5,2,Math.sin(t*5)>0?'#84ddff':'#366399')
+ })
  for(let i=0;i<8;i++)rect(580+i*5,world.roads[0]-19,5,4,i%2?'#e04330':'#ffedd4')
  for(const i of [0,1,2,3,5]){
   const o=chapterSite(world,i)
   if(o.index!==undefined&&home!==world.houses[o.index])continue
   if(i===5&&stage!==5)continue
-  storySprite(i,o.x,o.y)
+  layer.add(o.y,()=>storySprite(i,o))
  }
  const o=storyGoal(world,p)
  if(stage===7){
@@ -97,7 +227,7 @@ function drawChapter(home,t){
   g.beginPath();g.arc(world.tower.x,world.tower.y,55,0,Math.PI*2);g.stroke();g.setLineDash([])
  }else{
   const yy=o.y-(o.index!==undefined&&!home?3:25)+Math.round(Math.sin(t*4)*2)
-  rect(o.x-4,yy-9,9,10,'#1c2829');rect(o.x-1,yy-8,3,5,'#ffcb59');rect(o.x-1,yy-2,3,2,'#ffcb59')
+  layer.add(Infinity,()=>{rect(o.x-4,yy-9,9,10,'#1c2829');rect(o.x-1,yy-8,3,5,'#ffcb59');rect(o.x-1,yy-2,3,2,'#ffcb59')})
  }
 }
 function portraitArt(kind){
@@ -174,7 +304,7 @@ function showScene(stage,page=0){
   const cmd=stage+':'+code
   if(net){queueAction('story:'+cmd);return}
   if(!chapterAction(world,p,cmd))return
-  save()
+  mapMark=null;save()
   if(ch.ending)showScene('end')
  }
  if(stage==='journal'){
@@ -210,37 +340,35 @@ function interact(){
  if(!active||!world.chapter||reading!==null||planning||!atSite(world,p)||world.chapter.stage>=9||world.chapter.stage===7)return
  showScene(world.chapter.stage)
 }
-function updateChapterHUD(home,point){
+function updateChapterHUD(point,t){
  const ch=world.chapter
  const near=atSite(world,p)
  const site=chapterSite(world)
  const inRange=dist(p,world.tower)<=55
  const task=ch.stage===7?(inRange?'Держись у мачты':'Вернись в круг')+' · '+Math.ceil(ch.seconds)+' с':
   point.name+' · '+Math.ceil(dist(p,point)/5)+' м'
- if(!$('#logbook')){
-  html('#quest','<button id="logbook" title="Журнал (J)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h14v14H1zM3 3v10h1V3zm3 1v2h7V4zm0 4v2h5V8z" fill-rule="evenodd"/></svg><span></span></button>')
-  $('#logbook').onclick=journal
- }
- html('#logbook span',task)
+ const minutes=372+Math.floor(world.time*6)
+ storyHUD(t,task,'День '+(1+Math.floor(minutes/1440))+' · '+formatClock(minutes)+' · Ясно')
  $('#talk').hidden=!near||planning||ch.stage===7
  $('#talk').textContent=site.action
  if(!$('#talk').hidden){$('#chop').hidden=true;$('#help').hidden=true}
 }
 let previousSolo=null
 function backToSolo(){
- closeScene();world=previousSolo;previousSolo=null;p=world?.p
+ closeScene();closeYard();mapMark=null;world=previousSolo;previousSolo=null;p=world?.p
  if(world)paintGround()
  flash=notice=hurt=0
  menu('',world?'Одиночная вылазка сохранена.':'',world?'ПРОДОЛЖИТЬ':'НАЧАТЬ ВЫЛАЗКУ')
 }
 function playChapter(){
  if(world?.chapter||world?.zone){save();backToSolo();return}
- previousSolo=world
+ previousSolo=world;mapMark=null
  let stored
  try{stored=JSON.parse(localStorage.getItem(chapterKey))}catch{}
  world=stored||generateWorld(crypto.getRandomValues(new Uint32Array(1))[0])
  if(!stored)beginChapter(world)
- p=world.p;paintGround();save();start()
+ p=world.p;unstick(world,p);for(const z of world.z)unstick(world,z,true)
+ paintGround();save();start()
  if(world.chapter.ending)showScene('end')
  else if(!stored)showScene('intro')
 }
