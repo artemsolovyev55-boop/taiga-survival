@@ -21,7 +21,7 @@ async function probeServer(){
 setInterval(()=>{if(!net&&!localMode&&!$('#radio').hidden)probeServer()},12000)
 function roomStatus(){
  const lost=net.offline||performance.now()-net.seen>2000
- const region=wifi?(wifi.hosting?'Ваше устройство':'Устройство хозяина'):net.data.region||location.hostname+' · Регион не указан'
+ const region=wifi?(wifi.hosting?'Ваше устройство':wifi.forwarded?'Через сервер LAN':'Устройство хозяина'):net.data.region||location.hostname+' · Регион не указан'
  linkInfo(lost?'Нет связи':wifi?'Wi-Fi':'Онлайн',lost?null:net.ping,region)
 }
 function snow(t,storm=false){

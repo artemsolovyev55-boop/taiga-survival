@@ -313,6 +313,33 @@ aside{z-index:5;padding-block:max(8vw,var(--top)) max(8vw,var(--home))}
 :root.typing #panel{padding-block:5px}
 :root.typing #panel .top{margin:0}
 :root.typing #panel .top button{min-height:32px;height:32px}
+#lanTabs .row{gap:7px;margin:6px 0}
+#lanTabs button{letter-spacing:0;font-size:clamp(12px,1.9vw,16px)}
+#lanTabs .chosen{color:#adefd5;border-color:#76d7a1;background:#24453f}
+#lanBrowser header{display:flex;align-items:center;justify-content:space-between;color:#efce8c;font-size:12px;letter-spacing:1px;margin:8px 0}
+#lanBrowser #lanRefresh{min-height:32px;font-size:12px;padding:0 10px}
+#lanList{display:grid;gap:6px}
+#lanList .lanWorld{display:grid;height:auto;min-height:50px;width:100%;text-align:left;grid-template-columns:1fr 64px 92px;gap:6px;background:#162d30;padding:7px 12px;color:#c6d9d3;border:1px solid #485d59;border-left:4px solid #526967;font-size:13px;font-variant-numeric:tabular-nums}
+#lanList .ready{border-left-color:#87d4ac;background:#1a3738;color:#fff4d2}
+.lanWorld strong{display:grid;gap:2px;overflow-wrap:anywhere}
+.lanWorld small{font-size:12px;letter-spacing:0;color:#a6c8c0}
+.lanWorld small:before{display:none}
+.lanWorld b{text-align:right;font-size:12px;color:#ffce85}
+.lanWorld.ready b{color:#93eab5;font-size:14px}
+.lanWorld.ready b:after{content:' ›';color:var(--gold)}
+#panel #lanNote{color:#b5d1c9;font:500 13px/1.35 system-ui}
+#lanPublicRow{display:flex;align-items:center;gap:9px;color:#b9e8d1;font-size:13px;padding:5px 0}
+#panel #lanPublic{width:20px;height:20px;min-height:20px;flex-shrink:0;accent-color:#7ad5ae;margin:0}
+#joinWifi{color:#ffda8b;font-size:13px;letter-spacing:0}
+#panel #wifiHint{margin:4px 0 0;text-align:center;font-size:12px}
+#panel #wifiHint[hidden],#panel #wifiHint:has(a[hidden]){display:none}
+@media(max-height:400px){#panel:has(#lanTabs:not([hidden])){padding:9px 13px}#panel #lanNote{margin:6px 0;font-size:12px}#panel #joinWifiRow{margin-top:5px}#lanBrowser header{margin:4px 0}#panel #lanTabs .row button{min-height:36px}}
+#panel #quickCode{flex:2;font-size:16px}
+#panel #quickJoin button{flex:1}
+#panel #lanPin{font-size:20px;letter-spacing:2px;color:#ffce70;text-align:center;margin:5px 0}
+#panel .lanWorld{letter-spacing:0}
+#lanList{overflow:auto;max-height:34vh}
+#panel #addWifi{font-size:12px;padding:0 6px}
 </style>
 <canvas id="scene"></canvas>
 <nav hidden><canvas id="radar" width="100" height="100" hidden aria-label="Карта"></canvas><div id="forecast" hidden></div><button id="talk" hidden>Говорить</button><button id="channel" aria-label="Комната и приглашение" hidden></button>
@@ -333,19 +360,34 @@ aside{z-index:5;padding-block:max(8vw,var(--top)) max(8vw,var(--home))}
  <h1 hidden></h1>
  <p id="caption"></p>
  <div id="actions"><button id="go" class="primary"></button><button id="new" hidden>НОВЫЙ МИР</button></div>
- <div id="sideActions"><button id="story">СЮЖЕТ · ГЛАВА 1</button><button id="yardStart">ГЛАВА 2 · МУСОРЩИКИ</button><button id="network">ИГРА ПО СЕТИ</button><button id="local"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9Q12 0 22 9M6 13Q12 7 18 13M10 17Q12 15 14 17" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="20" r="1.5"/></svg>ЛОКАЛЬНАЯ ИГРА</button></div>
+ <div id="sideActions"><button id="story">СЮЖЕТ · ГЛАВА 1</button><button id="yardStart">ГЛАВА 2 · МУСОРЩИКИ</button><button id="network">ИГРА ПО СЕТИ</button><button id="local"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9Q12 0 22 9M6 13Q12 7 18 13M10 17Q12 15 14 17" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="20" r="1.5"/></svg>ЛОКАЛЬНАЯ СЕТЬ</button></div>
 </main>
 <div id="radio" hidden>
  <section id="panel" role="dialog" aria-label="Игра по сети">
   <div class="top"><h2 id="radioTitle">Игра по сети</h2><button id="back">НАЗАД</button></div>
   <div id="connection"></div><div id="connect">
-   <p id="wifiHint" hidden>Откройте игру на всех телефонах и подключитесь к одной сети Wi-Fi или точке доступа. Хозяин тоже играет. <a id="offlineDownload" href="/taiga-wifi.html" download>Скачать для игры без интернета</a></p>
+   <div id="lanTabs" hidden>
+    <div class="row"><button id="lanCreate">＋ Создать мир</button><button id="lanJoin">Подключиться</button></div>
+    <section id="lanBrowser">
+     <form id="quickJoin" class="row" hidden>
+      <input id="quickCode" inputmode="numeric" maxlength="9" placeholder="Код Wi-Fi" aria-label="8 цифр кода Wi-Fi" autocomplete="off">
+      <button class="primary" type="submit">Войти</button>
+     </form>
+     <header id="listTitle"><span>ДОСТУПНЫЕ МИРЫ</span><button id="lanRefresh">↻ Обновить</button></header>
+     <div id="lanList"></div>
+     <p id="lanNote" role="status"></p>
+    </section>
+   </div>
    <p id="onlineHint">Мир на 1–4 игроков или арена до 16. Можно войти по коду.</p>
+   <div id="worldSetup">
    <div id="modes"><button id="campaign">ГЛАВА 1</button><button id="zone">ГЛАВА 2</button><button class="chosen" id="survival">ВЫЖИВАНИЕ</button><button id="mission">РАДИОМАЧТА</button><button id="arena">АНГАР</button></div>
    <label id="limitBox" hidden>Мест <input id="limit" type="range" min="2" max="16" value="16"><output id="seatCount">16</output></label>
    <p id="modeHint">Без финала. Строй базы, ищи еду и создавай оружие.</p>
+   <label id="lanPublicRow" hidden><input id="lanPublic" type="checkbox" checked><span id="lanScope">Показывать мир в локальной сети</span></label>
    <div class="row"><button id="host" class="primary">СОЗДАТЬ КОМНАТУ</button></div>
-   <div class="row" id="joinWifiRow" hidden><button id="joinWifi">ВОЙТИ ПО QR ИЛИ КОДУ</button></div>
+   </div>
+   <div class="row" id="joinWifiRow" hidden><button id="joinWifi">Без интернета · Обмен QR</button></div>
+   <p id="wifiHint" hidden><a id="offlineDownload" href="/taiga-wifi.html" download>Скачать игру для входа без интернета</a></p>
    <div class="row" id="joinCodeRow"><input id="code" maxlength="6" placeholder="Код комнаты" inputmode="numeric" autocomplete="off" aria-label="Код комнаты"><button id="join">ВОЙТИ</button></div>
   </div>
   <form id="nickname" hidden>
@@ -355,9 +397,10 @@ aside{z-index:5;padding-block:max(8vw,var(--top)) max(8vw,var(--home))}
   </form>
   <div id="lobby" hidden>
    <div id="roster"></div>
+   <p id="lanPin" hidden></p>
    <input id="invite" readonly aria-label="Приглашение">
    <p id="roomHint"></p>
-   <div class="row"><button id="addWifi" hidden>ПРИГЛАСИТЬ ПО QR</button><button id="copy">КОПИРОВАТЬ</button><button id="share" hidden>ПОДЕЛИТЬСЯ</button><button id="launch" class="primary">ВЕРНУТЬСЯ</button></div>
+   <div class="row"><button id="addWifi" hidden>Обмен QR</button><button id="copy">КОПИРОВАТЬ</button><button id="share" hidden>ПОДЕЛИТЬСЯ</button><button id="launch" class="primary">ВЕРНУТЬСЯ</button></div>
   </div>
   <p id="status" role="status"></p>
  </section>
@@ -1382,6 +1425,7 @@ function frame(t){
 <script src="rooms.js"></script>
 <script src="qr.min.js"></script>
 <script src="wifi.js"></script>
+<script src="lan.js"></script>
 <script src="coop.js"></script>
 <script src="update.js"></script>
 <script>requestAnimationFrame(frame)</script>

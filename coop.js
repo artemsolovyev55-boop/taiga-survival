@@ -8,18 +8,24 @@ let localMode=false,wifi=null
 function configure(local=false){
  localMode=local
  probeServer()
- $('#wifiHint').hidden=$('#joinWifiRow').hidden=!local
+ Lan.stop()
+ $('#connection').hidden=local
+ $('#lanTabs').hidden=$('#wifiHint').hidden=!local
+ $('#joinWifiRow').hidden=$('#lanPublicRow').hidden=true
+ $('#worldSetup').hidden=false
+ if(local)Lan.view(false)
  $('#onlineHint').hidden=$('#joinCodeRow').hidden=local
  $('#offlineDownload').hidden=!/^https?:$/.test(location.protocol)
  $('#host').textContent=local?'СОЗДАТЬ МИР WI-FI':'СОЗДАТЬ КОМНАТУ'
- $('#host').disabled=$('#joinWifi').disabled=local&&!Wifi.supported()
+ $('#joinWifi').disabled=local&&!Wifi.supported()
+ $('#host').disabled=local&&!Lan.enabled&&!Wifi.supported()
  pendingOp=null
  $('#nickname').hidden=true
  $('#radio').hidden=false
- $('#radioTitle').textContent=local?'Локальная игра · Wi-Fi':'Игра по сети'
+ $('#radioTitle').textContent=local?'Локальная сеть':'Игра по сети'
  $('#connect').hidden=false;$('#lobby').hidden=true
  $('#back').textContent='НАЗАД'
- statusText(local&&!Wifi.supported()?'Для локальной игры открой файл в Chrome или Safari.':'')
+ statusText(local&&!Lan.enabled&&!Wifi.supported()?'Для локальной игры открой файл в Chrome или Safari.':'')
 }
 async function request(payload){
  if(wifi)return wifi.request(payload)
@@ -43,9 +49,11 @@ function askName(op){
  if(net||busy)return
  const code=$('#code').value.trim()
  if(op==='join'&&!/^\d{6}$/.test(code))return statusText('Введи шесть цифр кода.')
+ Lan.stop()
  pendingOp=op
  $('#connect').hidden=true
  $('#nickname').hidden=false
+ $('#panel').scrollTop=0
  $('#radioTitle').textContent=op==='join'?(localMode?'Войти по Wi-Fi':'Комната '+code):choice==='arena'?'Ангар · '+$('#limit').value+' мест':choice==='zone'?'Мусорщики':choice==='survival'?'Выживание':choice==='story'?'Глухой эфир':'Радиомачта'
  $('#nick').value=''
  $('#play').disabled=true
@@ -98,13 +106,15 @@ async function enter(op,session){
   $('#connect').hidden=true
   $('main').hidden=true
   if(!localMode&&location.hash)history.replaceState(null,'',location.pathname+location.search)
+  $('#connection').hidden=false
   applyState(data);poll(net)
-  if(op==='create')say(wifi?'Пригласи друзей через «Wi-Fi» → «Пригласить по QR»':'Нажми «Комната», чтобы пригласить друзей.',4)
+  if(wifi?.hosting)Lan.advertise(wifi,net,nick)
+  if(op==='create')say(wifi?(Lan.enabled&&$('#lanPublic').checked?'Нажми «Wi-Fi» вверху, чтобы пригласить друзей':'Пригласи друзей через Wi-Fi → QR'):'Нажми «Комната», чтобы пригласить друзей.',4)
  }catch(e){
   if(net)return leave('Не удалось открыть мир. Попробуй ещё раз.')
   if(localMode){
    wifi?.close();wifi=null;configure(true)
-   statusText('Не удалось подключиться. Повторите обмен QR-кодами.')
+   statusText('Не удалось подключиться. Обнови список миров или повтори обмен QR.')
   }else statusText('Связь с сервером недоступна. Попробуй ещё раз.')
  }finally{busy=false;$('#back').disabled=false;$('#nick').disabled=false;$('#play').disabled=!playerName($('#nick').value)}
 }
@@ -123,13 +133,20 @@ function lobby(data){
  roomStatus()
  let end=['won','lost'].includes(data.state)
  $('#launch').hidden=end
- $('#invite').hidden=$('#copy').hidden=end||!!wifi
- $('#share').hidden=end||!!wifi||!navigator.share
- $('#addWifi').hidden=end||!wifi?.hosting
+ const pin=wifi?.hosting&&!end&&Lan.pin()
+ $('#lanPin').hidden=!pin
+ if(pin){
+  $('#lanPin').textContent='Wi-Fi · '+pin.slice(0,4)+' '+pin.slice(4)
+  const url=location.origin+location.pathname+'#wifi-'+pin
+  if($('#invite').value!==url)$('#invite').value=url
+ }
+ $('#invite').hidden=$('#copy').hidden=end||!!wifi&&!pin
+ $('#share').hidden=$('#copy').hidden||!navigator.share
+ $('#addWifi').hidden=end||!wifi?.hosting||!Wifi.supported()
  $('#addWifi').disabled=data.players.length>=data.limit
  const mode=data.mode==='arena'?'Ангар · '+data.players.length+'/'+data.limit+' · До '+Arena.goal+' побед':data.mode==='zone'?'Глава 2 · Мусорщики':data.mode==='story'?'Глава 1 · Глухой эфир':data.mode==='survival'?'Выживание · День '+data.day:'Радиомачта · Батареи '+data.n+'/3'
  $('#roomHint').textContent=data.winner?'Победитель · '+data.winner:end?(data.state==='won'?'Сигнал принят!':'Команда погибла.')+' '+mode:
-  wifi?mode+' · '+(wifi.hosting?'Ты хозяин. Не закрывай вкладку. Для каждого друга нужен новый QR.':'Не отключайся от сети хозяина.') :
+  wifi?mode+' · '+(wifi.hosting?Lan.hostStatus():'Не отключайся от сети хозяина.') :
   mode+' · Отправь ссылку друзьям. Игра продолжится, пока открыто меню.'
  let team=data.players.map(o=>o.id+o.nick+':'+o.score).join()+':'+data.leader
  if(team!==net.team){
@@ -153,6 +170,7 @@ function leave(error){
  let old=net
  if(!old)return
  closeBag();$('#bag').hidden=true;net=null;others=[]
+ Lan.stopHost();Lan.stop()
  Wifi.finish()
  if(!error)request({op:'leave',code:old.code,token:old.token}).catch(()=>{})
  if(wifi){wifi.close();wifi=null}else remember(null)
@@ -185,7 +203,7 @@ async function poll(n){
   let data=await request({op:'sync',code:n.code,token:n.token,rev:n.rev,...cmd})
   if(net!==n)return
   if(data.retry)return setTimeout(()=>poll(n),40)
-  if(data.error)return leave(wifi?'Связь потеряна. Повторите обмен QR-кодами.':data.error)
+  if(data.error)return leave(wifi?'Связь потеряна. Выбери мир заново.':data.error)
   if(data.ack>n.ack){n.queue.shift();n.ack=data.ack}
   if(n.offline){statusText('');n.offline=false}
   n.seen=performance.now()
@@ -193,7 +211,7 @@ async function poll(n){
   applyState(data)
  }catch(e){
   if(net!==n)return
-  if(wifi&&performance.now()-n.seen>15000)return leave('Связь потеряна. Повторите обмен QR-кодами.')
+  if(wifi&&performance.now()-n.seen>15000)return leave('Связь потеряна. Обнови список и выбери мир заново.')
   delay=750;n.offline=true;release()
   roomStatus();statusText('Нет связи. Переподключение…')
  }
@@ -316,14 +334,20 @@ function drawTeam(a,b,layer){
 $('#network').onclick=()=>configure()
 $('#local').onclick=()=>configure(true)
 $('#addWifi').onclick=()=>Wifi.pair(wifi,net.code).catch(()=>statusText('WebRTC недоступен. Проверь разрешения браузера.'))
-$('#joinWifi').onclick=()=>Wifi.pair(null,null,(transport,code)=>{
- wifi=transport
- $('#code').value=code
- askName('join')
-},()=>{
- if(net)leave('Хозяин отключился от Wi-Fi')
- else{wifi=null;configure(true);statusText('Комната закрыта. Подключись заново.')}
-}).catch(()=>statusText('WebRTC недоступен. Проверь разрешения браузера.'))
+$('#joinWifi').onclick=async()=>{
+ Lan.stop()
+ try{await Wifi.pair(null,null,(transport,code)=>{
+  wifi=transport
+  $('#code').value=code
+  askName('join')
+ },()=>{
+  if(net)leave('Хозяин отключился от Wi-Fi')
+  else{wifi=null;configure(true);statusText('Комната закрыта. Подключись заново.')}
+ })}catch{statusText('WebRTC недоступен. Проверь разрешения браузера.')}
+}
+$('#pairBox').addEventListener('close',()=>{
+ if(localMode&&!wifi&&!net&&!pendingOp&&!$('#radio').hidden)Lan.view(false)
+})
 $('#host').onclick=()=>askName('create')
 $('#join').onclick=()=>askName('join')
 $('#code').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();askName('join')}}
@@ -334,7 +358,7 @@ $('#back').onclick=()=>{
  else if(pendingOp){
   if(!localMode&&location.hash)history.replaceState(null,'',location.pathname+location.search)
   wifi?.close();wifi=null;configure(localMode)
- }else {$('#radio').hidden=true;localMode=false}
+ }else {Lan.stop();$('#radio').hidden=true;localMode=false}
 }
 $('#invite').onclick=e=>e.target.select()
 $('#copy').onclick=async()=>{
@@ -464,7 +488,11 @@ function renderPack(){
 }
 let previous
 try{previous=JSON.parse(sessionStorage.getItem(sessionKey))}catch{}
-if(invited&&/^https?:$/.test(location.protocol)){
+const wifiInvite=location.hash.match(/^#wifi-(\d{8})$/)?.[1]
+if(wifiInvite&&/^https?:$/.test(location.protocol)){
+ history.replaceState(null,'',location.pathname+location.search)
+ configure(true);$('#quickCode').value=wifiInvite;Lan.connect(wifiInvite)
+}else if(invited&&/^https?:$/.test(location.protocol)){
  configure();$('#code').value=invited
  askName('join')
 }else if(previous&&/^https?:$/.test(location.protocol)){

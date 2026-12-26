@@ -1,5 +1,5 @@
 'use strict'
-// Offline co-op. Only the host runs the simulation. No discovery, STUN or relay server.
+// Offline co-op. Only the host runs the simulation. No STUN or relay server. Discovery is optional.
 const Wifi=(()=>{
  const supported=()=>typeof RTCPeerConnection==='function'&&!!globalThis.crypto?.getRandomValues
  const entropy={
@@ -16,10 +16,26 @@ const Wifi=(()=>{
   const engine=createRooms({...zoneCore,size,playerName,generateWorld,makePlan,beginChapter,chapterAction,chapterTick,chapterShelter},Zone,entropy)
   const timer=setInterval(engine.tick,1000/30),peers=new Map()
   let code
+  const remote=new Map()
+  // Remote player credentials stay on the host. A random peer ID identifies
+  // a forwarded guest, just as a data channel identifies a direct guest.
+  function forward(peer,d){
+   if(!code||d.code!==code)return {error:'Мир недоступен'}
+   if(d.op==='ping')return {pong:true}
+   for(const [id,token] of remote)if(!engine.rooms.get(code)?.members.has(token))remote.delete(id)
+   const token=remote.get(peer)
+   if(token?!['sync','leave'].includes(d.op):d.op!=='join')return {error:'Войди в мир заново'}
+   const result=engine.handle({...d,code,token})
+   if(result.token){remote.set(peer,result.token);result.token='local'}
+   if(result.left)remote.delete(peer)
+   return result
+  }
   function attach(pc,ch){
    let token
+   let idle=setTimeout(()=>release(),90000)
    peers.set(pc,ch)
    const release=()=>{
+    clearTimeout(idle)
     if(!peers.delete(pc))return
     if(token)engine.handle({op:'leave',code,token})
     pc.close()
@@ -31,17 +47,21 @@ const Wifi=(()=>{
     try{
      const {id,d}=JSON.parse(e.data)
      if(!Number.isSafeInteger(id)||!d||d.code!==code)return
+     if(d.op==='ping'&&!token){
+      clearTimeout(idle);idle=setTimeout(()=>release(),90000)
+      ch.send(JSON.stringify({id,data:{pong:true}}));return
+     }
      if(token?!['sync','leave'].includes(d.op):d.op!=='join')return
      // Bind each guest to its own channel. Never accept a guest-supplied identity.
      const data=engine.handle({...d,code,token})
-     if(data.token)token=data.token
+     if(data.token){clearTimeout(idle);token=data.token}
      if(data.left){token=null;release();return}
      ch.send(JSON.stringify({id,data}))
     }catch{release()}
    }
   }
   return {
-   hosting:true,attach,
+   hosting:true,attach,forward,
    request(d){
     const data=engine.handle(d)
     if(d.op==='create')code=data.code
@@ -51,7 +71,7 @@ const Wifi=(()=>{
    close(){
     clearInterval(timer)
     for(const [pc,ch] of peers){ch.close();pc.close()}
-    peers.clear();engine.rooms.clear()
+    peers.clear();remote.clear();engine.rooms.clear()
    }
   }
  }
@@ -299,5 +319,5 @@ const Wifi=(()=>{
  $('#wifiCancel').onclick=finish
  box.oncancel=e=>{e.preventDefault();finish()}
  window.addEventListener('pagehide',finish)
- return {host,pair,finish,supported}
+ return {host,pair,finish,supported,gather,guest,peerId:entropy.tokenHex}
 })()

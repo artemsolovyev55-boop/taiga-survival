@@ -7,6 +7,9 @@ const {handle,rooms,step,tick}=require('./rooms')(require('./core'),require('./z
  randomInt,tokenHex:()=>randomBytes(24).toString('hex')
 })
 const editions=require('./news')
+const {directory,scope}=require('./lan-directory')
+const lanDirectory=directory()
+setInterval(lanDirectory.clean,10000).unref()
 const region=(process.env.SERVER_REGION||process.env.RENDER_REGION||process.env.FLY_REGION||'').trim().slice(0,60)
 const port=Number(process.env.PORT||3000)
 // Some Android systems allow listening on Wi-Fi but hide network interfaces.
@@ -31,7 +34,7 @@ function serve(req,res){
    res.setHeader('Content-Disposition','attachment; filename="taiga-wifi.html"')
    return send(200,require('./offline.cjs')(),'text/html; charset=utf-8')
   }
-  const file=({'/update.js':'update.js','/arena.js':'arena.js','/season.js':'season.js','/rooms.js':'rooms.js','/wifi.js':'wifi.js','/qr.min.js':'qr.min.js','/news.js':'news.js','/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js','/zone.js':'zone.js','/yard.js':'yard.js','/yard-art.js':'yard-art.js'})[url]
+  const file=({'/lan.js':'lan.js','/update.js':'update.js','/arena.js':'arena.js','/season.js':'season.js','/rooms.js':'rooms.js','/wifi.js':'wifi.js','/qr.min.js':'qr.min.js','/news.js':'news.js','/':'index.html','/index.html':'index.html','/core.js':'core.js','/coop.js':'coop.js','/chapter.js':'chapter.js','/zone.js':'zone.js','/yard.js':'yard.js','/yard-art.js':'yard-art.js'})[url]
   if(typeof file!=='string')return send(404,'{}')
   fs.readFile(path.join(__dirname,file),(err,data)=>{
    if(err)return send(404,'{}')
@@ -39,13 +42,17 @@ function serve(req,res){
   })
   return
  }
- if(req.method!=='POST'||url!=='/room'||req.headers['content-type']!=='application/json'||req.headers['sec-fetch-site']==='cross-site')return send(403,'{}')
+ const discovery=url==='/lan'
+ if(req.method!=='POST'||(!discovery&&url!=='/room')||req.headers['content-type']!=='application/json'||req.headers['sec-fetch-site']==='cross-site')return send(403,'{}')
+ if(discovery&&req.headers['sec-fetch-site']&&!['same-origin','none'].includes(req.headers['sec-fetch-site']))return send(403,'{}')
+ const max=discovery&&req.headers['x-taiga-batch']==='1'?512000:discovery?18000:2048
  let body=''
  req.setEncoding('utf8')
- req.on('data',part=>{if(body.length<2048)body+=part})
- req.on('end',()=>{
+ req.on('data',part=>{if(body.length<max)body+=part})
+ req.on('end',async()=>{
   try{
-   if(body.length>=2048)return send(413,'{}')
+   if(body.length>=max)return send(413,'{}')
+   if(discovery)return send(200,JSON.stringify(await lanDirectory.dispatch(scope(req)==='local'?'local':'invite',JSON.parse(body))))
    const result=handle(JSON.parse(body))
    if(result.code)result.region=region
    if(/^(localhost|127[.]0[.]0[.]1)(:|$)/.test(req.headers.host))result.lan=lan
