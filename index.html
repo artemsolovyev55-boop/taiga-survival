@@ -1135,12 +1135,12 @@ function drawActors(layer,a,b,visible){
  layer.draw()
 }
 function draw(t){
- if(world.arena)return drawArena(t)
  if(world.zone)return drawYard(t)
  if(!world.chapter&&$('nav').classList.contains('yard')){
   $('nav').classList.remove('yard');$('#forecast').hidden=$('#radar').hidden=true
   $('#bag').hidden=false
  }
+ if(world.arena)return drawArena(t)
  let a=c.width>>1,b=c.height>>1,home=room()
  g.save();g.translate(a-Math.round(p.x),b-Math.round(p.y))
  rect(p.x-a-2,p.y-b-2,c.width+4,c.height+4,'#244553')

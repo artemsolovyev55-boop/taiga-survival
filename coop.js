@@ -183,7 +183,7 @@ function leave(error){
  if(error){configure(localMode);statusText(error)}
 }
 function queueAction(action){
- if(net.queue.length<3)net.queue.push(action)
+ if(net&&(p?.hp>0||action==='nextZone')&&net.queue.length<3)net.queue.push(action)
 }
 function inputs(){
  if(net.state==='won'&&net.queue[0]==='nextZone')return {seq:net.ack+1,action:'nextZone'}
@@ -276,6 +276,8 @@ function applyState(data){
  world.trophies=data.trophies||[]
  world.z=data.z.map(([x,y,hp,face,aim,shot])=>hp?{x,y,hp,face,aim,shot,renegade:true}:{x,y})
  if(me.hp<p.hp)hurt=.17
+ if(me.hp<=0||p.hp<=0){release();n.queue.length=0}
+ if(!me.shot)delete p.shot
  let xy={x:p.x,y:p.y}
  Object.assign(p,me,{wood:data.wood,n:data.n,tint:colors[n.id]})
  if(dist(xy,me)<16&&!blocked(world,xy))Object.assign(p,xy)

@@ -627,7 +627,13 @@ const Winter=(()=>{
   s.camps.push({type:tent?'tent':'fire',x:Math.round(p.x),y:Math.round(p.y),until:tent?0:w.time+90})
   return tent?'Палатка поставлена · Внутри тепло':'Костёр зажжён · 90 с'
  }
- return {init,tick,action,warmth,fireNear}
+ function regrow(w){
+  for(const t of w.trees){
+   if(t.removed||!t.cut)continue
+   if(!w.winter?.camps.some(o=>dist(t,o)<(o.type==='tent'?22:13)))t.cut=false
+  }
+ }
+ return {init,tick,action,warmth,fireNear,regrow}
 })()
 
 const zoneCore={Winter,Crew,Field,fireWeapon,inside,move,clearShot,dist,clip,random,blocked,unstick,trainSite,wreckVisible,inDoorPath,touchesSite}

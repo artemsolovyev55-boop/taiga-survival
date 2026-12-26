@@ -48,7 +48,12 @@ const Arena=(()=>{
    light:true,lookX:1,lookY:0,shield:w.time+3,food:100,score:p.score||0,level:p.level||1,xp:p.xp||0})
   delete p.shot
  }
- function command(w,p,cmd){
+ function aimAt(p,{x=0,y=0,ax=0,ay=0}){
+  const aim=Math.hypot(ax,ay)>.01,dirX=aim?ax:x,dirY=aim?ay:y,len=Math.hypot(dirX,dirY)
+  if(len>.01){p.lookX=dirX/len;p.lookY=dirY/len;if(dirX)p.face=Math.sign(dirX)}
+  return aim
+ }
+ function command(w,p,cmd,input={}){
   if(typeof cmd==='string'&&cmd.startsWith('perk:')){
    const skill=cmd.slice(5)
    if(!p.points||!Object.hasOwn(p.perks,skill))return 'Нет доступного улучшения'
@@ -60,7 +65,10 @@ const Arena=(()=>{
   if(cmd==='grenade'){
    if(!p.grenades)return 'Нет гранат'
    if(p.nextThrow>w.time)return 'Подожди перед броском'
-   const x=p.lookX,y=p.lookY,len=Math.max(0,ray(w,p,x,y,93)-2)
+   aimAt(p,input)
+   const x=p.lookX,y=p.lookY
+   const edge=(pos,dir)=>dir>0?(size-4-pos)/dir:dir<0?(4-pos)/dir:Infinity
+   const len=Math.max(0,Math.min(ray(w,p,x,y,93)-2,edge(p.x,x),edge(p.y,y)))
    p.shield=0;p.grenades--;p.nextThrow=w.time+1
    w.bombs.push({x:clip(p.x+x*len,4,size-4),y:clip(p.y+y*len,4,size-4),owner:p.id,at:w.time+1.25})
    return 'Граната!'
@@ -97,11 +105,10 @@ const Arena=(()=>{
    }
    if(p.shot?.until<w.time)delete p.shot
    const input=now-m.seen<450?m.input:{}
-   const {x=0,y=0,ax=0,ay=0}=input
+   const {x=0,y=0}=input
    const speed=dt*(66+4*p.perks.run)/Math.max(1,Math.hypot(x,y))
    move(w,p,x*speed,y*speed)
-   const aim=Math.hypot(ax,ay)>.01,dirX=aim?ax:x,dirY=aim?ay:y,len=Math.hypot(dirX,dirY)
-   if(len>.01){p.lookX=dirX/len;p.lookY=dirY/len;if(dirX)p.face=Math.sign(dirX)}
+   const aim=aimAt(p,input)
    for(const o of w.loot){
     if(o.until>w.time||dist(p,o)>12)continue
     if(o.kind==='rifle'){p.rifle=true;p.ammo+=16}
@@ -135,6 +142,7 @@ const Arena=(()=>{
    if(hit){
     damage(hit,melee?p.stick?55:33:p.rifle?40:26,p)
     p.shot={x:hit.x,y:hit.y,until:w.time+.13}
+    if(r.winner)return
    }else{
     reach=ray(w,p,p.lookX,p.lookY,reach)
     p.shot={x:p.x+p.lookX*reach,y:p.y+p.lookY*reach,until:w.time+.13}
@@ -142,8 +150,10 @@ const Arena=(()=>{
   }
   for(const b of w.bombs)if(!b.burst&&w.time>=b.at){
    b.burst=true
-   for(const q of [...players,...w.z])if(dist(q,b)<51&&visible(w,b,q))
+   for(const q of [...players,...w.z])if(dist(q,b)<51&&visible(w,b,q)){
     damage(q,Math.ceil(135-dist(q,b)*2),players.find(o=>o.id===b.owner))
+    if(r.winner)return
+   }
   }
   w.bombs=w.bombs.filter(b=>w.time<b.at+.32)
   w.z=w.z.filter(z=>z.hp>0)

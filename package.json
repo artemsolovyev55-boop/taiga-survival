@@ -7,6 +7,6 @@
   "scripts": {
     "build": "node --check lan-directory.js && node --check lan.js && node --check update.js && node --check server.js && node --check arena.js && node --check season.js && node --check rooms.js && node --check wifi.js && node --check offline.cjs && node --check qr.min.js && node --check core.js && node --check coop.js && node --check chapter.js && node --check zone.js && node --check yard.js && node --check yard-art.js && node --check news.js && node --check notify.mjs",
     "start": "node server.js",
-    "test": "node lan.test.mjs && node update.test.mjs && node test.mjs && node winter.test.mjs && node notify.test.mjs"
+    "test": "node gameplay.test.mjs && node lan.test.mjs && node update.test.mjs && node test.mjs && node winter.test.mjs && node notify.test.mjs"
   }
 }

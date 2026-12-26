@@ -61,7 +61,7 @@ function action(r,m,type){
  const w=r.world,p=m.p
  if(p.hp<=0)return
  if(w.arena){
-  const msg=arena.command(w,p,type)
+  const msg=arena.command(w,p,type,m.input)
   if(msg)tell(m,msg)
   return
  }
@@ -101,6 +101,16 @@ function step(r,dt,now){
  let live=recent(r,now)
  if(!live.length||r.state!=='play')return
  const w=r.world
+ // A quick tap can arrive between ticks or just before the cooldown ends.
+ for(const m of live){
+  if(m.p.hp<=0){m.input={x:0,y:0};m.tap=null;continue}
+  if(!m.tap)continue
+  if(now>m.tap.until){m.tap=null;continue}
+  if(m.p.cd<=dt){
+   Object.assign(m.input,{fire:true,tap:true,ax:m.tap.ax,ay:m.tap.ay})
+   m.tap=null
+  }
+ }
  if(w.arena)return arena.tick(r,live,dt,now,tell)
  if(w.zone){
   Zone.tick(w,live.map(m=>({p:m.p,input:now-m.seen<450?m.input:{},notify:msg=>tell(m,msg)})),dt)
@@ -116,7 +126,7 @@ function step(r,dt,now){
     if(!h.loot.some(i=>i.x===h.x+x&&i.y===h.y+y))h.loot.push({x:h.x+x,y:h.y+y,k})
    }
   }
-  for(let t of w.trees)if(!t.removed)t.cut=false
+  Winter.regrow(w)
   for(let t of w.trees)if(w.z.length<55&&t.kind===0&&!t.removed&&live.every(a=>dist(a.p,t)>105)&&!w.z.some(z=>dist(z,t)<40))w.z.push({x:t.x,y:t.y,hp:2,cd:0})
   for(const z of w.z)unstick(w,z,true)
   for(const t of w.trophies)unstick(w,t,true)
@@ -266,13 +276,17 @@ function handle(d){
   w.rev=r.rev+1
   r.mode='zone';r.world=w;r.state='play';m.seq=d.seq
   for(const a of r.members.values()){
-   Zone.enterChapter(a.p,a.p,a.p.id);a.input={};a.respawn=0
+   Zone.enterChapter(a.p,a.p,a.p.id);a.input={};a.tap=null;a.respawn=0
    tell(a,'Глава 2 · Мусорщики')
   }
  }
  if(r.state==='play'){
   let axis=v=>Number.isFinite(v)?clip(v,-1,1):0
   m.input={talk:Number.isInteger(d.talk)?d.talk:null,x:axis(d.x),y:axis(d.y),fire:d.fire===true,tap:d.tap===true,ax:axis(d.ax),ay:axis(d.ay)}
+  if(m.input.fire&&m.input.tap){
+   if(m.p.hp>0)m.tap={ax:m.input.ax,ay:m.input.ay,until:now+150}
+   m.input.fire=false
+  }else if(m.input.fire)m.tap=null
   if(d.seq===m.seq+1){
    m.seq=d.seq;action(r,m,d.action)
   }

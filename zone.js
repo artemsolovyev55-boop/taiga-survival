@@ -412,7 +412,7 @@ const Zone=(()=>{
  }
  function renew(w,players){
   Field.patrols(w,players)
-  for(const t of w.trees)if(!t.removed)t.cut=false
+  Winter.regrow(w)
   refreshDrops(w,true)
   settle(w)
   w.rev++
