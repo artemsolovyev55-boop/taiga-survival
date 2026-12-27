@@ -98,6 +98,53 @@ def test_rejoin(browser, errors):
     print("Обрыв связи в Ангаре, восстановление игрока и освобождение места проверены.")
 
 
+def test_latency(browser, errors):
+    """Impose the same 200 ms delay on replies from both real transports."""
+    medians = []
+    for realtime in (False, True):
+        context = browser.new_context(**MOBILE)
+        context.add_init_script("""
+        window.samples = []
+        const request = window.fetch
+        window.fetch = async (path, opts) => {
+          if (path !== '/room' || JSON.parse(opts.body).op !== 'sync')
+            return request(path, opts)
+          samples.push(['http',performance.now()])
+          const res = await request(path, opts)
+          await new Promise(resolve=>setTimeout(resolve,200))
+          return res
+        }
+        window.WebSocket = """ + ("""class extends WebSocket {
+          set onmessage(fn) { super.onmessage = event => setTimeout(()=>fn(event),200) }
+          send(msg) { samples.push(['ws',performance.now()]);super.send(msg) }
+        }""" if realtime else "undefined"))
+        page = open_page(context, errors)
+        page.tap("#network")
+        page.tap("#arena")
+        page.tap("#host")
+        page.fill("#nick", "Связист")
+        page.tap("#play")
+        kind = "ws" if realtime else "http"
+        page.wait_for_function("k=>samples.filter(([t])=>t===k).length>=15", arg=kind)
+        times = page.evaluate("k=>samples.filter(([t])=>t===k).map(s=>s[1])", kind)
+        intervals = sorted(b-a for a,b in zip(times,times[1:]))
+        medians.append(round(intervals[len(intervals)//2]))
+        assert page.evaluate("net.ping>=195")
+        if realtime:
+            assert page.evaluate("net.sent.length>=2 && net.sent.length<=10")
+            page.evaluate("net.ws.close()")
+            page.wait_for_function("!net.ws && samples.at(-1)[0]==='http'")
+            page.tap("#lamp")
+            page.wait_for_function("net.ack===1 && !p.light && !net.offline")
+            page.evaluate("net.retryAt=1")
+            page.wait_for_function("net.ws?.readyState===1 && !net.data.websocket && !p.light")
+        page.tap("#channel")
+        page.tap("#back")
+        context.close()
+    print("Интервал отправки при задержке ответа 200 мс · HTTP / WebSocket, мс", medians)
+    assert medians[1] < medians[0] * .7
+
+
 def main():
     server = subprocess.Popen(["node", "server.js"], cwd=ROOT, env={**os.environ, "PORT": str(PORT)})
     try:
@@ -116,6 +163,7 @@ def main():
             browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
             errors = []
             test_saves(browser, errors)
+            test_latency(browser, errors)
             test_rejoin(browser, errors)
             browser.close()
             assert not errors, errors

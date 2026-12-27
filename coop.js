@@ -107,7 +107,9 @@ async function enter(op,session){
   $('main').hidden=true
   if(!localMode&&location.hash)history.replaceState(null,'',location.pathname+location.search)
   $('#connection').hidden=false
-  applyState(data);poll(net)
+  applyState(data)
+  if(!wifi&&data.websocket)openChannel(net)
+  poll(net)
   if(wifi?.hosting)Lan.advertise(wifi,net,nick)
   if(op==='create')say(wifi?(Lan.enabled&&$('#lanPublic').checked?'Нажми «Wi-Fi» вверху, чтобы пригласить друзей':'Пригласи друзей через Wi-Fi → QR'):'Нажми «Комната», чтобы пригласить друзей.',4)
  }catch(e){
@@ -174,6 +176,7 @@ function leave(error){
  let old=net
  if(!old)return
  closeBag();$('#bag').hidden=true;net=null;others=[]
+ closeChannel(old)
  Lan.stopHost();Lan.stop()
  Wifi.finish()
  if(!error)request({op:'leave',code:old.code,token:old.token}).catch(()=>{})
@@ -197,22 +200,71 @@ function inputs(){
  const talk=world.zone?(sheet==='amanda'?3:sheet.startsWith('npc:')?Number(sheet.slice(4)):null):reading
  return {x,y,talk,...fireInput(),seq:net.ack+1,action:net.queue[0]}
 }
+function closeChannel(n){
+ const ws=n.ws
+ if(!ws)return
+ n.ws=null
+ n.retryAt=performance.now()+30000
+ n.sent=[]
+ ws.close()
+}
+function openChannel(n){
+ if(typeof WebSocket!=='function')return
+ let ws
+ n.retryAt=performance.now()+30000
+ try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/room')}
+ catch{return}
+ n.ws=ws;n.sent=[];n.openedAt=performance.now()
+ ws.onclose=ws.onerror=()=>{if(n.ws===ws)closeChannel(n)}
+ ws.onmessage=e=>{
+  if(net!==n||n.ws!==ws)return
+  try{
+   // Each input gets exactly one ordered reply. Use its own send time for RTT.
+   const data=JSON.parse(e.data),start=n.sent.shift()
+   if(start==null||(!data.error&&data.code!==n.code))return closeChannel(n)
+   acceptSync(n,data,start)
+  }catch{closeChannel(n)}
+ }
+}
+function syncInput(n){
+ const cmd=inputs()
+ if(!cmd.action)delete cmd.seq
+ return {op:'sync',code:n.code,token:n.token,rev:n.rev,...cmd}
+}
+function acceptSync(n,data,start){
+ if(data.error)return leave(wifi?'Связь потеряна. Выбери мир заново.':data.error)
+ if(data.ack>n.ack){n.queue.shift();n.ack=data.ack}
+ if(n.offline){statusText('');n.offline=false}
+ n.seen=performance.now()
+ n.ping=Math.round(n.ping==null?n.seen-start:.75*n.ping+.25*(n.seen-start))
+ applyState(data)
+}
 async function poll(n){
  if(net!==n)return
+ const start=performance.now()
+ if(!n.ws&&n.retryAt&&start>=n.retryAt)openChannel(n)
+ if(n.ws){
+  const ready=n.ws.readyState===WebSocket.OPEN
+  if((!ready&&start-n.openedAt>3500)||(n.sent.length&&start-n.sent[0]>2000))closeChannel(n)
+  else if(ready){
+   // Do not wait one round trip per input. Bound the queue on slow links
+   // and only consume quick taps when there is space to send them.
+   try{
+    if(n.sent.length<10&&n.ws.bufferedAmount<8192){
+     n.ws.send(JSON.stringify(syncInput(n)))
+     n.sent.push(start)
+    }
+    return setTimeout(()=>poll(n),n.state==='play'?66:650)
+   }catch{closeChannel(n)}
+  }
+ }
+ // Keep playing over HTTP during the handshake or if a proxy blocks WSS.
  let delay=n.state==='play'?wifi?48:(location.protocol==='https:'?110:48):650
- let start=performance.now()
  try{
-  const cmd=inputs()
-  if(!cmd.action)delete cmd.seq
-  let data=await request({op:'sync',code:n.code,token:n.token,rev:n.rev,...cmd})
+  const data=await request(syncInput(n))
   if(net!==n)return
   if(data.retry)return setTimeout(()=>poll(n),40)
-  if(data.error)return leave(wifi?'Связь потеряна. Выбери мир заново.':data.error)
-  if(data.ack>n.ack){n.queue.shift();n.ack=data.ack}
-  if(n.offline){statusText('');n.offline=false}
-  n.seen=performance.now()
-  n.ping=Math.round(n.ping==null?n.seen-start:.75*n.ping+.25*(n.seen-start))
-  applyState(data)
+  acceptSync(n,data,start)
  }catch(e){
   if(net!==n)return
   if(wifi&&performance.now()-n.seen>15000)return leave('Связь потеряна. Обнови список и выбери мир заново.')

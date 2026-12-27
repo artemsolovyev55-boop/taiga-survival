@@ -197,11 +197,16 @@ function enemyState(o){
  if(o.renegade)xy.push(o.hp,o.face,!!o.aim,o.shot)
  return xy
 }
-function snapshot(r,m,rev){
+// Send the full inventory only to its owner. Teammates need the sprite,
+// shot, flashlight and leaderboard, but never render another player's bag.
+function peer({id,nick,x,y,hp,face,rifle,pack,shot,score,light,shield,lookX,lookY}){
+ return {id,nick,x,y,hp,face,rifle,pack,shot,score,light,shield,lookX,lookY}
+}
+function snapshot(r,m,rev,compact=false){
  const w=r.world,players=recent(r)
  // Inactive players are hidden after 10 s but keep their seat for reconnect.
  const data={limit:r.limit,occupied:r.members.size,winter:w.winter,chapter:w.chapter,mode:r.mode,day:r.day,code:r.code,state:r.state,id:m.p.id,leader:players[0]?.p.id,
-  players:players.map(a=>({...a.p,wait:Math.max(0,Math.ceil(w.zone?a.p.wait||0:a.respawn-w.time))})),
+  players:players.map(a=>compact&&a!==m?peer(a.p):({...a.p,wait:Math.max(0,Math.ceil(w.zone?a.p.wait||0:a.respawn-w.time))})),
   event:m.event,message:m.message}
  Object.assign(data,{seed:w.seed,time:w.time,z:w.zone?[]:w.z.map(enemyState),trophies:w.trophies.filter(o=>dist(m.p,o)<540),wood:w.p.wood,n:w.p.n,rev:r.rev})
  if(w.arena){
@@ -222,7 +227,7 @@ function snapshot(r,m,rev){
  }
  return data
 }
-function handle(d){
+function handle(d,compact=false){
  if(!d||typeof d!=='object')return {error:'Некорректный запрос'}
  const nick=playerName(d.nick)
  if((d.op==='create'||d.op==='join')&&!nick)return {error:'Введи никнейм. Нужна хотя бы одна буква или цифра.'}
@@ -309,7 +314,7 @@ function handle(d){
    m.seq=d.seq;action(r,m,d.action)
   }
  }
- return {...snapshot(r,m,d.rev),ack:m.seq}
+ return {...snapshot(r,m,d.rev,compact),ack:m.seq}
 }
 function tick(){
   let now=Date.now()
