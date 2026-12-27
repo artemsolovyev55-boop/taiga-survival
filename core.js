@@ -185,7 +185,7 @@ function fireWeapon(w,p,input,endless=false,fog=false){
  // A single tap is consumed once even if the next network packet is delayed.
  if(input.tap)input.fire=false
  if(p.hp<=0||p.cd>0||w.houses.some(h=>inside(p,h)))return
- const range=(p.rifle?145:102)*(fog?.62:1)
+ const range=p.ammo?(p.rifle?145:102)*(fog?.62:1):18
  let ax=input.ax,ay=input.ay,hit=null,d=range
  const manual=Number.isFinite(ax)&&Number.isFinite(ay)&&Math.hypot(ax,ay)>.01
  if(!manual){
@@ -199,6 +199,18 @@ function fireWeapon(w,p,input,endless=false,fog=false){
  }
  const length=Math.hypot(ax,ay)
  if(!length){ax=p.face;ay=0}else{ax/=length;ay/=length}
+ // Clip the actual ray first. A visible target near the reticle may still
+ // be farther along the shot than the cover the player is aiming at.
+ let end=hit
+ if(!hit&&(manual||p.ammo)){
+  const edge=(w.size||size)-1
+  end={x:p.x,y:p.y}
+  for(let i=1;i<=Math.ceil(range);i++){
+   const r=Math.min(i,range)
+   end.x=p.x+ax*r;end.y=p.y+ay*r
+   if(end.x<1||end.y<1||end.x>edge||end.y>edge||blocked(w,end,true)){d=r;break}
+  }
+ }
  if(manual){
   for(const z of w.z){
    const x=z.x-p.x,y=z.y-p.y,along=x*ax+y*ay
@@ -209,16 +221,7 @@ function fireWeapon(w,p,input,endless=false,fog=false){
  }
  const melee=hit&&d<=18&&(!manual||!p.ammo)
  if(!p.ammo&&!melee)return
- let end=hit
- if(!hit){
-  const edge=(w.size||size)-1
-  end={x:p.x,y:p.y}
-  for(let i=1;i<=Math.ceil(range);i++){
-   const r=Math.min(i,range)
-   end.x=p.x+ax*r;end.y=p.y+ay*r
-   if(end.x<1||end.y<1||end.x>edge||end.y>edge||blocked(w,end,true))break
-  }
- }
+ if(hit)end=hit
  if(!melee)p.ammo--
  p.cd=(melee?.45:.24)/(1+(p.skills?.shoot||0)*.2)
  if(Math.abs(ax)>.01)p.face=Math.sign(ax)
@@ -540,7 +543,7 @@ const Field=(()=>{
   if(which!=='all'&&!Object.hasOwn(items,which))return 'Предмет уже забрали'
   return items.pack&&Object.keys(items).length===1?'Твой рюкзак не хуже':'Рюкзак полон · Освободи место'
  }
- return {packs,slots,names,stacks,load,capacity,fits,give,init,patrols,fight,defeated,resupply,reachable,action}
+ return {packs,slots,names,stacks,load,capacity,available,fits,give,init,patrols,fight,defeated,resupply,reachable,action}
 })()
 
 // One simulation for solo, Wi-Fi and the Node server. Times are world seconds.

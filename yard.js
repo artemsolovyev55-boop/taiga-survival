@@ -1,5 +1,4 @@
 'use strict'
-const yardKey='taiga-yard-v1'
 let sheet='',lastSheet='',mapMark=null,bookTimer=0
 const sections={items:'Рюкзак',build:'Крафт',skills:'Умения',tasks:'Задания',map:'Карта'}
 const duties={medical:'Проверяет аптечку',wave:'Машет рукой',walk:'В пути',carry:'Проверяет груз',haul:'Несёт груз',watch:'На дозоре',seedlings:'У рассады',notes:'Ведёт записи',repair:'Ремонтирует',check:'Проверяет сеть',radio:'На связи',signal:'Ловит сигнал',water:'Поливает'}
@@ -27,7 +26,7 @@ function playYard(ending=''){
  p=world.p
  if(stored)Zone.restore(world)
  else if(carried)Zone.enterChapter(p,carried)
- paintGround();save();start()
+ paintGround();save(true);start()
  if(fromFirst&&saveOK){try{localStorage.removeItem(chapterKey)}catch{}}
  $('#yardStart').textContent=yardLabel()
  if(!stored)openYard('intro')

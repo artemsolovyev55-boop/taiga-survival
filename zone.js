@@ -367,9 +367,10 @@ const Zone=(()=>{
    }
    if(bed.growth<60)return 'До урожая около '+Math.ceil((60-bed.growth)/growthRate(w,bed))+' с'
    if(verb!=='harvest')return 'Урожай созрел'
-   if(!Field.fits(p,{veg:p.veg+3+bed.bonus,seeds:p.seeds+2}))return 'Освободи место в рюкзаке'
-   bed.growth=-1;p.veg+=3+bed.bonus;p.seeds+=2;s.harvest++;experience(p,4)
-   return ok('Овощи +'+(3+bed.bonus)+' · Семена +2')
+   const amount=3+(bed.bonus??0)
+   if(!Field.fits(p,{veg:p.veg+amount,seeds:p.seeds+2}))return 'Освободи место в рюкзаке'
+   bed.growth=-1;p.veg+=amount;p.seeds+=2;s.harvest++;experience(p,4)
+   return ok('Овощи +'+amount+' · Семена +2')
   }
   if(verb==='sleep'&&h?.base){
    // Simultaneous requests must all refer to the same night, including after midnight.
@@ -400,6 +401,7 @@ const Zone=(()=>{
  function restore(w){
   // Reconcile older saves without spawning collected loot or advancing time.
   // A generator placed right against an old doorstep could seal the only exit.
+  w.p.veg??=0
   const g=w.zone.gen
   if(g)for(const h of w.houses){
    if(inDoorPath(g,h)&&Math.abs(g.x-h.x)<23&&g.y<h.y+56)g.y=h.y+56
@@ -453,18 +455,21 @@ const Zone=(()=>{
    p.food=Math.max(0,p.food-dt*(weatherId===3&&!warm&&!h ? .53 : .26))
    if(!p.food)p.hp-=dt
    Winter.tick(w,p,dt,notify,weatherId===3||weatherId===1)
-   const item=h?h.loot.find(o=>near(p,o,12)):w.drops.find(o=>!o.used&&Math.abs(o.x-p.x)<13&&near(p,o,13))
-   if(item){
+   // Keep one pickup per tick, skipping stacks that can't fit in the pack.
+   let full=false
+   for(const item of h?h.loot:w.drops){
+    if(item.used||Math.abs(item.x-p.x)>13||!near(p,item,h?12:13))continue
     const k=h?['','ammo','cans','kits','metal'][item.k]:item.k,q=item.q||(k==='ammo'?8:k==='metal'?2:1)
-    const common=Object.hasOwn(s.stock,k)
-    if(common||Field.give(p,k,q)){
-     if(common)s.stock[k]+=q
-     if(h)h.loot.splice(h.loot.indexOf(item),1)
-     else item.used=true
-     w.rev++;experience(p,1);notify(labels[k]+' +'+q)
-    }else if(!(p.fullUntil>w.time)){
-     p.fullUntil=w.time+3;notify('Рюкзак полон')
-    }
+    if(Object.hasOwn(s.stock,k))s.stock[k]+=q
+    else if(!Field.give(p,k,q)){full=true;continue}
+    if(h)h.loot.splice(h.loot.indexOf(item),1)
+    else item.used=true
+    w.rev++;experience(p,1);notify(labels[k]+' +'+q)
+    full=false
+    break
+   }
+   if(full&&!(p.fullUntil>w.time)){
+    p.fullUntil=w.time+3;notify('Рюкзак полон')
    }
    p.cd-=dt
    const kill=fireWeapon(w,p,input,false,weatherId===2)

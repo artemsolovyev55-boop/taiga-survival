@@ -116,3 +116,86 @@ test('Ангар · запоздалый выстрел отменяется, у
  for(let i=0;i<12;i++)server.step(r,1/30,m.seen+i*1000/30)
  assert.equal(p.ammo,12)
 })
+
+test('Ангар · ручной прицел не корректирует попадание за угол контейнера',()=>{
+ const {server,r,w,p,sync,tick}=game('arena')
+ const guest=server.handle({op:'join',code:r.code,nick:'Друг'})
+ const q=r.members.get(guest.token).p
+ Object.assign(p,{x:15,y:35,shield:0})
+ Object.assign(q,{x:105,y:40,shield:0})
+ assert.ok(Arena.visible(w,p,q))
+ sync({fire:true,tap:true,ax:1,ay:12/90});tick()
+ assert.equal(q.hp,100)
+ assert.ok(p.shot.x<90)
+ p.cd=0
+ sync({fire:true,tap:true,ax:1,ay:5/90});tick()
+ assert.equal(q.hp,74)
+})
+test('Ручной прицел · рядом с краем забора пуля не обходит препятствие',()=>{
+ const w=Zone.generate(19),p=w.p
+ w.zone.fences=[{x:1240,y:1215}]
+ const z={x:1280,y:1200,hp:2}
+ w.z=[z]
+ assert.ok(core.clearShot(w,p,z))
+ core.fireWeapon(w,p,{fire:true,ax:1,ay:6.9/80})
+ assert.equal(z.hp,2)
+ assert.ok(p.shot.x<1265)
+ p.cd=0
+ core.fireWeapon(w,p,{fire:true,ax:1,ay:0})
+ assert.equal(z.hp,1)
+})
+test('Сеть · место занято до конца минуты, возврат сохраняет счёт и умения',()=>{
+ const {server,r,sync}=game('arena')
+ const code=r.code
+ r.limit=2
+ const b=server.handle({op:'join',code,nick:'Сова'}),m=r.members.get(b.token)
+ m.p.score=5;m.p.perks.run=2;m.seen-=12000
+ const snapshot=sync({})
+ assert.equal(snapshot.players.length,1)
+ assert.equal(snapshot.occupied,2)
+ assert.ok(server.handle({op:'join',code,nick:'Друг'}).error)
+ const back=server.handle({op:'sync',code,token:b.token})
+ assert.equal(back.players.length,2)
+ assert.equal(back.players[1].score,5)
+ assert.equal(back.players[1].perks.run,2)
+ m.seen-=61000;server.tick()
+ assert.equal(sync({}).occupied,1)
+ assert.ok(server.handle({op:'join',code,nick:'Друг'}).token)
+})
+test('Свалка · зрелая грядка из старого сохранения даёт овощи без бонуса',()=>{
+ const w=Zone.generate(19)
+ w.zone.beds.push({x:1200,y:1215,growth:60})
+ Zone.restore(w)
+ Zone.action(w,w.p,'harvest:0')
+ assert.equal(w.p.veg,3)
+ assert.equal(w.p.seeds,5)
+ assert.equal(w.zone.harvest,1)
+ const restored=JSON.parse(JSON.stringify(w))
+ Zone.restore(restored)
+ assert.equal(restored.p.veg,3)
+})
+test('Свалка · полный рюкзак не блокирует подбор общих материалов рядом',()=>{
+ const {w,p,tick}=game('zone')
+ p.cans=7
+ assert.equal(core.Field.load(p),core.Field.capacity(p))
+ const food={x:p.x,y:p.y,k:'cans',q:1},metal={x:p.x+5,y:p.y,k:'metal',q:2}
+ w.drops=[food,metal]
+ tick(2)
+ assert.ok(!food.used)
+ assert.ok(metal.used)
+ assert.equal(w.zone.stock.metal,2)
+ assert.equal(p.cans,7)
+})
+test('Сундук · при полном рюкзаке патроны дополняют неполную стопку',()=>{
+ const {w,p,sync}=game('survival')
+ const chest={ammo:10}
+ w.houses.push({x:p.x,y:p.y,base:true,loot:[],chest})
+ Object.assign(p,{ammo:22,cans:9})
+ assert.equal(core.Field.load(p),12)
+ sync({action:'take:ammo',seq:1})
+ assert.equal(p.ammo,24)
+ assert.equal(chest.ammo,8)
+ sync({action:'take:ammo',seq:2})
+ assert.equal(p.ammo,24)
+ assert.equal(chest.ammo,8)
+})

@@ -1,5 +1,4 @@
 'use strict'
-const chapterKey='taiga-chapter-1'
 const scenes={
  intro:['Северка','День первый · 06:12',[
   'Утром по радио отменили уроки. Через пять минут тот же голос попросил всех жителей собраться на вокзале.',
@@ -368,7 +367,7 @@ function playChapter(){
  world=stored||generateWorld(crypto.getRandomValues(new Uint32Array(1))[0])
  if(!stored)beginChapter(world)
  p=world.p;unstick(world,p);for(const z of world.z)unstick(world,z,true)
- paintGround();save();start()
+ paintGround();save(true);start()
  if(world.chapter.ending)showScene('end')
  else if(!stored)showScene('intro')
 }

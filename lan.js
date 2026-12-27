@@ -80,7 +80,7 @@ const Lan=(()=>{
    let wait=1500
    try{
     const r=await transport({op:'advertise',id:a.id,owner:a.owner,nick,
-     active:data.state==='play',mode:data.mode,count:data.players.length,limit:data.limit,code:data.code})
+     active:data.state==='play',mode:data.mode,count:data.occupied??data.players.length,limit:data.limit,code:data.code})
     if(advert!==a){if(r.id)withdraw(r);return}
     if(r.error){
      if(r.error==='expired'){a.id=a.owner=undefined;wait=500}
@@ -207,7 +207,7 @@ const Lan=(()=>{
  function render(s,worlds){
   for(const [id,row] of s.rows){
    const info=worlds.find(w=>w.id===id)
-   if(!info||row.full!==(info.count>=info.limit)){
+   if(!info||row.failed||row.full!==(info.count>=info.limit)){
     s.rows.delete(id);remove(row)
    }
   }

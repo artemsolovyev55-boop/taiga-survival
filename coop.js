@@ -143,11 +143,15 @@ function lobby(data){
  $('#invite').hidden=$('#copy').hidden=end||!!wifi&&!pin
  $('#share').hidden=$('#copy').hidden||!navigator.share
  $('#addWifi').hidden=end||!wifi?.hosting||!Wifi.supported()
- $('#addWifi').disabled=data.players.length>=data.limit
- const mode=data.mode==='arena'?'Ангар · '+data.players.length+'/'+data.limit+' · До '+Arena.goal+' побед':data.mode==='zone'?'Глава 2 · Мусорщики':data.mode==='story'?'Глава 1 · Глухой эфир':data.mode==='survival'?'Выживание · День '+data.day:'Радиомачта · Батареи '+data.n+'/3'
+ const occupied=data.occupied??data.players.length
+ $('#addWifi').disabled=occupied>=data.limit
+ const mode=data.mode==='arena'?'Ангар · '+occupied+'/'+data.limit+' · До '+Arena.goal+' побед':data.mode==='zone'?'Глава 2 · Мусорщики':data.mode==='story'?'Глава 1 · Глухой эфир':data.mode==='survival'?'Выживание · День '+data.day:'Радиомачта · Батареи '+data.n+'/3'
  $('#roomHint').textContent=data.winner?'Победитель · '+data.winner:end?(data.state==='won'?'Сигнал принят!':'Команда погибла.')+' '+mode:
   wifi?mode+' · '+(wifi.hosting?Lan.hostStatus():'Не отключайся от сети хозяина.') :
   mode+' · Отправь ссылку друзьям. Игра продолжится, пока открыто меню.'
+ if(!end&&occupied>data.players.length){
+  $('#roomHint').textContent=mode+' · Ждём возвращения игроков ('+(occupied-data.players.length)+'). Место сохраняется до минуты после обрыва связи.'
+ }
  let team=data.players.map(o=>o.id+o.nick+':'+o.score).join()+':'+data.leader
  if(team!==net.team){
   net.team=team
@@ -305,7 +309,7 @@ function networkFrame(dt){
  if(blocked(world,{x,y})){p.x=me.x;p.y=me.y}
  else {p.x=x;p.y=y}
  const lag=performance.now()-net.seen>1600
- const channel=lag?'Нет связи…':p.hp<=0?'Возврат · '+me.wait+' с':(wifi?'Wi-Fi':'Комната '+net.code)+' · '+net.data.players.length+'/'+net.data.limit+' · '+(net.ping??'…')+' ms'
+ const channel=lag?'Нет связи…':p.hp<=0?'Возврат · '+me.wait+' с':(wifi?'Wi-Fi':'Комната '+net.code)+' · '+(net.data.occupied??net.data.players.length)+'/'+net.data.limit+' · '+(net.ping??'…')+' ms'
  if($('#channel').textContent!==channel)$('#channel').textContent=channel
 }
 function drawTeam(a,b,layer){

@@ -54,7 +54,10 @@ function supplies(r,m,type){
  if(!['take','put'].includes(op)||!['cans','ammo','kits','scrap'].includes(key))return
  const [from,to]=op==='take'?[base.chest,p]:[p,base.chest]
  let count=Math.min(from[key],key==='ammo'?5:1)
- if(op==='take'&&!Field.fits(p,{[key]:p[key]+count}))return tell(m,'Рюкзак полон')
+ if(op==='take'&&count){
+  count=Math.min(count,Field.available(p,key))
+  if(!count)return tell(m,'Рюкзак полон')
+ }
  if(count>0){from[key]-=count;to[key]+=count;r.rev++;tell(m,op==='take'?'Взято из сундука':'В сундуке')}
 }
 function action(r,m,type){
@@ -196,7 +199,8 @@ function enemyState(o){
 }
 function snapshot(r,m,rev){
  const w=r.world,players=recent(r)
- const data={limit:r.limit,winter:w.winter,chapter:w.chapter,mode:r.mode,day:r.day,code:r.code,state:r.state,id:m.p.id,leader:players[0]?.p.id,
+ // Inactive players are hidden after 10 s but keep their seat for reconnect.
+ const data={limit:r.limit,occupied:r.members.size,winter:w.winter,chapter:w.chapter,mode:r.mode,day:r.day,code:r.code,state:r.state,id:m.p.id,leader:players[0]?.p.id,
   players:players.map(a=>({...a.p,wait:Math.max(0,Math.ceil(w.zone?a.p.wait||0:a.respawn-w.time))})),
   event:m.event,message:m.message}
  Object.assign(data,{seed:w.seed,time:w.time,z:w.zone?[]:w.z.map(enemyState),trophies:w.trophies.filter(o=>dist(m.p,o)<540),wood:w.p.wood,n:w.p.n,rev:r.rev})

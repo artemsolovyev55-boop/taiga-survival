@@ -129,6 +129,8 @@ const Arena=(()=>{
    if(p.cd>0)continue
    const melee=!p.ammo
    let reach=melee?(p.stick?29:17):p.rifle?156:108,hit
+   // Aim tolerance cannot bend a shot around the corner of a container.
+   if(aim)reach=ray(w,p,p.lookX,p.lookY,reach)
    for(const q of [...players,...w.z]){
     if(q===p||q.hp<=0||q.shield>w.time)continue
     const a=q.x-p.x,b=q.y-p.y,d=Math.hypot(a,b)
@@ -144,7 +146,7 @@ const Arena=(()=>{
     p.shot={x:hit.x,y:hit.y,until:w.time+.13}
     if(r.winner)return
    }else{
-    reach=ray(w,p,p.lookX,p.lookY,reach)
+    if(!aim)reach=ray(w,p,p.lookX,p.lookY,reach)
     p.shot={x:p.x+p.lookX*reach,y:p.y+p.lookY*reach,until:w.time+.13}
    }
   }

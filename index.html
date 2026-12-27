@@ -618,10 +618,23 @@ terrain.width=terrain.height=size
 let net=null,others=[],solo=null
 let world,p,active=false,planning=false,portrait=false,saveOK=true
 let fireTap=null,dx=0,dy=0,joy=null,shot=null,keys={},notice=0,flash=0,target=null,hurt=0
-const saveKey='taiga-world-v3'
-function save(){
- if(!world||net)return
- try{localStorage.setItem(world.zone?yardKey:world.chapter?chapterKey:saveKey,JSON.stringify(world));saveOK=true}catch{saveOK=false}
+const saveKey='taiga-world-v3',chapterKey='taiga-chapter-1',yardKey='taiga-yard-v1'
+// An idle tab must not overwrite progress made in another tab on rotation,
+// pagehide or automatic update. Only explicit world creation writes before play.
+const changedSaves=new Set()
+const slotKey=()=>world?.zone?yardKey:world?.chapter?chapterKey:saveKey
+window.addEventListener('storage',e=>{
+ for(const key of [saveKey,chapterKey,yardKey]){
+  if(e.key===null||e.key===key)changedSaves.add(key)
+ }
+})
+function save(initial=false){
+ if(!world||net||(!active&&initial!==true))return
+ const key=slotKey()
+ try{
+  localStorage.setItem(key,JSON.stringify(world))
+  changedSaves.delete(key);saveOK=true
+ }catch{saveOK=false}
 }
 // Bake the terrain once per map. Cosmetic randomness never consumes world generation draws.
 function paintGround(){
@@ -719,7 +732,7 @@ function paintGround(){
 }
 function createWorld(){
  world=generateWorld(crypto.getRandomValues(new Uint32Array(1))[0])
- p=world.p;paintGround();save()
+ p=world.p;paintGround();save(true)
 }
 function blueprint(){
  let plan=makePlan(world,p)
@@ -1292,7 +1305,17 @@ function finish(title){
  try{localStorage.removeItem(saveKey)}catch{}
  menu(title,result,'НОВЫЙ МИР')
 }
-$('#go').onclick=start
+$('#go').onclick=()=>{
+ const key=slotKey()
+ if(changedSaves.delete(key)){
+  if(key===saveKey)loadMission()
+  else{
+   backToSolo()
+   return key===yardKey?playYard():playChapter()
+  }
+ }
+ start()
+}
 $('#new').onclick=()=>{
  if(!confirm('Сгенерировать новый мир? Текущая база и прогресс будут потеряны.'))return
  world=null;notice=flash=hurt=0;start()
@@ -1395,13 +1418,16 @@ for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(e
 for(const event of ['resize','orientationchange','pageshow','focusin','focusout'])window.addEventListener(event,scheduleResize)
 window.onblur=()=>net?release():pause()
 document.onvisibilitychange=()=>{if(document.hidden)pause()}
-window.onpagehide=save
+window.onpagehide=()=>save()
 window.oncontextmenu=e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}
 setInterval(()=>{if(active&&!portrait)save()},5000)
-try{
- world=JSON.parse(localStorage.getItem(saveKey))
- if(world){p=world.p;unstick(world,p);for(const z of world.z)unstick(world,z,true);paintGround()}
-}catch{world=null}
+function loadMission(){
+ try{
+  world=JSON.parse(localStorage.getItem(saveKey))
+  if(world){p=world.p;unstick(world,p);for(const z of world.z)unstick(world,z,true);paintGround()}
+ }catch{world=null}
+}
+loadMission()
 menu('',world?'Батареи '+p.n+'/3 · Древесина '+p.wood+' · Баз '+world.houses.filter(h=>h.base).length:'',world?'ПРОДОЛЖИТЬ':'НАЧАТЬ ВЫЛАЗКУ')
 let last=0,lastSky=-100
 function frame(t){
