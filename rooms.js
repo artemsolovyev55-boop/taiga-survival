@@ -319,6 +319,18 @@ function tick(){
    else step(r,1/30,now)
   }
 }
-return {handle,rooms,step,tick}
+// A reserved reconnect slot is not an online player. Keep rooms.size for
+// deploy checks, including completed rooms that clients haven't left yet.
+function activity(now=Date.now()){
+ let activeRooms=0,players=0
+ for(const r of rooms.values()){
+  if(r.state!=='play')continue
+  const n=recent(r,now).length
+  if(n)activeRooms++
+  players+=n
+ }
+ return {rooms:rooms.size,activeRooms,players}
+}
+return {handle,rooms,step,tick,activity}
 }
 if(typeof module!=='undefined')module.exports=createRooms

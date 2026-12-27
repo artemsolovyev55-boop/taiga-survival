@@ -3,7 +3,7 @@
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path')
 const {randomInt,randomBytes}=require('node:crypto')
 const {networkInterfaces}=require('node:os')
-const {handle,rooms,step,tick}=require('./rooms')(require('./core'),require('./zone'),{
+const {handle,rooms,step,tick,activity}=require('./rooms')(require('./core'),require('./zone'),{
  randomInt,tokenHex:()=>randomBytes(24).toString('hex')
 })
 const editions=require('./news')
@@ -23,7 +23,7 @@ function serve(req,res){
  }
  const url=req.url.split('?')[0]
  if(req.method==='GET'||req.method==='HEAD'){
-  if(url==='/status.json')return send(200,JSON.stringify({region,version:editions[0].version,rooms:rooms.size}))
+  if(url==='/status.json')return send(200,JSON.stringify({region,version:editions[0].version,...activity(),maintenance:process.env.SERVER_MAINTENANCE==='true'}))
   if(url==='/healthz')return send(200,'{"ok":true}')
   if(url==='/patch-1.2.2s.jpg'||url==='/winter-2026.jpg')return fs.readFile(path.join(__dirname,url.slice(1)),(err,data)=>{
    if(err)return send(404,'{}')

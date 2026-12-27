@@ -234,3 +234,20 @@ test('Ангар · на пятом уровне за победу не обещ
  assert.equal(p.xp,0)
  assert.doesNotMatch(m.message,/XP/)
 })
+
+test('Статус · онлайн исключает отключённых игроков и завершённые раунды',()=>{
+ const {server,r,m}=game('arena')
+ const code=r.code
+ const friend=server.handle({op:'join',nick:'Лада',code})
+ const now=Date.now()
+ const stats=()=>server.activity(now)
+ assert.deepEqual(stats(),{rooms:1,activeRooms:1,players:2})
+ m.seen=now-10000
+ assert.deepEqual(stats(),{rooms:1,activeRooms:1,players:1})
+ r.members.get(friend.token).seen=now-15000
+ assert.deepEqual(stats(),{rooms:1,activeRooms:0,players:0})
+ server.handle({op:'sync',code,token:friend.token})
+ assert.equal(stats().players,1)
+ r.state='won'
+ assert.deepEqual(stats(),{rooms:1,activeRooms:0,players:0})
+})
