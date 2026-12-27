@@ -255,9 +255,23 @@ function handle(d){
   const friend=players.find(a=>a.p.hp>0)
   if(r.world.arena)arena.spawn(r.world,p,players.map(a=>a.p))
   else if(friend){
-   const spot=[16,-16,32,-32,0].map(offset=>({x:friend.p.x+offset,y:friend.p.y}))
-    .find(o=>o.x>5&&o.x<(r.world.size||size)-5&&!blocked(r.world,o,false)&&
-     players.every(a=>dist(a.p,o)>12)&&r.world.houses.every(h=>inside(o,h)===inside(friend.p,h)))
+   // A narrow room or a chest can block every horizontal spawn.
+   // Check a clear walk from the host, including the intervening walls.
+   const origin=friend.p,world=r.world,edge=(world.size||size)-6
+   const candidates=[]
+   for(const radius of [16,32,48])for(let i=0;i<8;i++){
+    const dx=Math.round(radius*Math.cos(i*Math.PI/4)),dy=Math.round(radius*Math.sin(i*Math.PI/4))
+    candidates.push({x:origin.x+dx,y:origin.y+dy})
+   }
+   const spot=candidates.find(o=>{
+    if(o.x<6||o.x>edge||o.y<6||o.y>edge||players.some(a=>dist(a.p,o)<=12))return false
+    if(world.houses.some(h=>inside(o,h)!==inside(origin,h)))return false
+    const steps=Math.ceil(dist(origin,o))
+    for(let i=1;i<=steps;i++){
+     if(blocked(world,{x:origin.x+(o.x-origin.x)*i/steps,y:origin.y+(o.y-origin.y)*i/steps}))return false
+    }
+    return true
+   })
    p.x=spot?.x??friend.p.x;p.y=spot?.y??friend.p.y
   }
   for(const a of players)tell(a,nick+' в игре')

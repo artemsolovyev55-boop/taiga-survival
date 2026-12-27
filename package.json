@@ -1,6 +1,6 @@
 {
   "name": "taiga-coop",
-  "version": "1.2.3",
+  "version": "1.2.3-f",
   "private": true,
   "description": "Глухой эфир · Выживание в тайге для 1–4 игроков, арена до 16",
   "engines": { "node": ">=22 <25" },

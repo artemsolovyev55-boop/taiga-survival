@@ -92,10 +92,12 @@ const Arena=(()=>{
     attacker.score++
     if(attacker.score>=goal&&!r.winner){r.winner=attacker.nick;r.state='won'}
    }
-   if(attacker.level<5)attacker.xp+=q.id?3:1
+   const gain=attacker.level<5?(q.id?3:1):0
+   attacker.xp+=gain
    const earned=attacker.xp>=5&&attacker.level<5
    if(earned){attacker.level++;attacker.xp-=5;attacker.points++}
-   tell(live.find(m=>m.p===attacker),earned?'Новый уровень · Выбери навык':q.id?'Победа над '+q.nick+' · +3 XP':'Заражённый · +1 XP')
+   const result=q.id?'Победа над '+q.nick:'Заражённый повержен'
+   tell(live.find(m=>m.p===attacker),earned?'Новый уровень · Выбери навык':result+(gain?' · +'+gain+' XP':''))
   }
   for(const m of live){
    const p=m.p
@@ -114,7 +116,10 @@ const Arena=(()=>{
     if(o.kind==='rifle'){p.rifle=true;p.ammo+=16}
     if(o.kind==='ammo')p.ammo+=12
     if(o.kind==='grenade')p.grenades++
-    if(o.kind==='stick')p.stick=true
+    if(o.kind==='stick'){
+     if(p.stick)continue
+     p.stick=true
+    }
     if(o.kind==='med'){
      const max=100+p.perks.health*10
      if(p.hp>=max)continue

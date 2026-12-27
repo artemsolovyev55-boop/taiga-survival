@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Глухой эфир">
 <meta name="theme-color" content="#101f24">
-<title>Глухой эфир · 1.2.3 · Тест</title>
+<title>Глухой эфир · 1.2.3f · Связь восстановлена</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -481,12 +481,12 @@ $('#newsButton').onclick=()=>{
    card.append(image)
   }
   card.append(list)
-  if(game&&version==='1.2.2s'){
+  if(game&&version===editions[0].version){
    const link=document.createElement('a')
    link.href=game
    link.target='_blank'
    link.rel='noopener noreferrer'
-   link.textContent=location.origin===game?'Открыть игру в новой вкладке':'Перейти на новый сервер'
+   link.textContent=location.origin===game?'Открыть игру в новой вкладке':'Открыть игру на Render'
    link.style.cssText='display:inline-block;background:#ffd078;color:#102427;padding:12px;margin-top:12px;font-weight:bold'
    card.append(link)
   }
@@ -1267,7 +1267,7 @@ function menu(title='',text='',label='НАЧАТЬ ВЫЛАЗКУ'){
  $('#story').textContent=world?.chapter||world?.zone?'В МЕНЮ':'СЮЖЕТ · ГЛАВА 1'
  try{if(!world?.zone&&!world?.chapter&&localStorage.getItem('taiga-chapter-1'))$('#story').textContent='ПРОДОЛЖИТЬ СЮЖЕТ'}catch{}
  $('nav').classList.remove('arena')
- $('#tag').textContent=world?'ТАЙГА / СЕКТОР '+String(world.seed%100).padStart(2,'0'):'ТАЙГА / ЗИМА · 1.2.3'
+ $('#tag').textContent=world?'ТАЙГА / СЕКТОР '+String(world.seed%100).padStart(2,'0'):'ТАЙГА / ЗИМА · '+editions[0].version
 }
 function start(){
  landscape()

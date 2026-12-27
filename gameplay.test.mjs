@@ -199,3 +199,38 @@ test('Сундук · при полном рюкзаке патроны допо
  assert.equal(p.ammo,24)
  assert.equal(chest.ammo,8)
 })
+
+test('Выживание · четверо друзей появляются в одной комнате, каждый на своём месте',()=>{
+ const {server,r,w,p}=game('survival')
+ const h={x:600,y:600,base:true,chest:{ammo:0,cans:0,kits:0,scrap:0},loot:[]}
+ w.houses.push(h)
+ p.y+=14
+ const team=[p]
+ for(const nick of ['Лада','Вера','Ян']){
+  const joined=server.handle({op:'join',nick,code:r.code})
+  const q=r.members.get(joined.token).p
+  assert.ok(core.inside(q,h)&&!core.blocked(w,q))
+  assert.ok(team.every(o=>core.dist(o,q)>12))
+  team.push(q)
+ }
+})
+test('Ангар · игрок с палкой оставляет вторую на полу для соперника',()=>{
+ const {p,w,tick}=game('arena')
+ const stick=w.loot.find(o=>o.kind==='stick')
+ Object.assign(p,{x:stick.x,y:stick.y,stick:true})
+ tick()
+ assert.equal(stick.until,undefined)
+ p.stick=false
+ tick()
+ assert.ok(p.stick&&stick.until>w.time)
+})
+test('Ангар · на пятом уровне за победу не обещают лишний опыт',()=>{
+ const {p,w,m,sync,tick}=game('arena')
+ Object.assign(p,{level:5,x:120,y:20,xp:0})
+ w.z.push({x:120,y:63,hp:1,cd:0})
+ sync({fire:true,tap:true,ay:1})
+ tick()
+ assert.equal(w.z.length,0)
+ assert.equal(p.xp,0)
+ assert.doesNotMatch(m.message,/XP/)
+})
