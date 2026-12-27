@@ -1,0 +1,44 @@
+name: Server status
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      initialize:
+        description: 'Создать первый пост, только если его нет в канале'
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: telegram-server-status
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.repository == 'artemsolovyev55-boop/taiga-survival' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Restore monitoring history
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: .monitor/state.json
+          key: taiga-status-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: taiga-status-v1-
+      - name: Check both servers and update Telegram
+        run: node monitor.mjs
+        env:
+          INITIALIZE: ${{ inputs.initialize }}
+          MAINTENANCE: ${{ vars.STATUS_MAINTENANCE }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Save monitoring history
+        if: always() && hashFiles('.monitor/state.json') != ''
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: .monitor/state.json
+          key: taiga-status-v1-${{ github.run_id }}-${{ github.run_attempt }}
